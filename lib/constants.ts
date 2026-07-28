@@ -63,6 +63,10 @@ export const SOUND_ASSETS = {
   transition: null as string | null,
   hallAmbience: null as string | null,
   knight: null as string | null,
+  boardReveal: null as string | null,
+  projectSelect: null as string | null,
+  projectClose: null as string | null,
+  skillsTransition: null as string | null,
 } as const;
 
 export const QUALITY_SETTINGS = {

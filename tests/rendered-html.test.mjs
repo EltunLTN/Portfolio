@@ -43,9 +43,62 @@ test("server-renders the PROBABIL portfolio foundation", async () => {
   assert.match(html, /CHAOS IS NOT THE OPPOSITE OF ORDER/);
   assert.match(html, /OPERATING PRINCIPLES/);
   assert.match(html, /ENTER THE PROJECT BOARD/);
+  assert.match(html, /THE PROJECT BOARD/);
+  assert.match(html, /CODEPROOF AI/);
+  assert.match(html, /DATARACE FEEDBACK CLASSIFIER/);
+  assert.match(html, /AUTOHUB AI/);
+  assert.match(html, /BILIKBOT/);
+  assert.match(html, /AI ASSISTANT INTEGRATION/);
+  assert.match(html, /LAB EXPERIMENTS/);
+  assert.match(html, /DECODE THE SYSTEM/);
   assert.match(html, /id="projects"/);
   assert.match(html, /COMING IN THE NEXT PHASE/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
+});
+
+test("keeps the Project Board content and selection contracts explicit", async () => {
+  const [projectData, projectSection, selectionHook, detailPanel] =
+    await Promise.all([
+      readFile(new URL("../data/projects.ts", import.meta.url), "utf8"),
+      readFile(
+        new URL("../components/projects/ProjectsSection.tsx", import.meta.url),
+        "utf8",
+      ),
+      readFile(
+        new URL("../hooks/useProjectSelection.ts", import.meta.url),
+        "utf8",
+      ),
+      readFile(
+        new URL(
+          "../components/projects/ProjectDetailPanel.tsx",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    ]);
+
+  for (const contract of [
+    'piece: "king"',
+    'coordinate: "E1"',
+    'piece: "queen"',
+    'coordinate: "D1"',
+    'piece: "rook"',
+    'coordinate: "A1"',
+    'piece: "bishop"',
+    'coordinate: "C1"',
+    'piece: "knight"',
+    'coordinate: "G1"',
+  ]) {
+    assert.match(projectData, new RegExp(contract));
+  }
+  assert.match(projectData, /githubUrl: ""/);
+  assert.match(projectData, /liveUrl: ""/);
+  assert.match(projectSection, /ProjectsCanvas/);
+  assert.match(projectSection, /ProjectsFallback/);
+  assert.match(selectionHook, /pushState/);
+  assert.match(selectionHook, /popstate/);
+  assert.match(detailPanel, /RETURN TO BOARD/);
+  assert.match(detailPanel, /INTELLIGENCE LAYER/);
 });
 
 test("keeps the Hall of Decisions route deterministic and legal", async () => {
@@ -113,7 +166,7 @@ test("keeps starter preview code out of the finished site", async () => {
 
   assert.match(page, /SiteExperience/);
   assert.match(layout, /PROBABIL/);
-  assert.match(layout, /og-hall\.jpg/);
+  assert.match(layout, /og-board\.jpg/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(
     access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)),
