@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CinematicLoader } from "@/components/loading/CinematicLoader";
 import { HeroSection } from "@/components/hero/HeroSection";
 import { SiteHeader } from "./SiteHeader";
@@ -10,10 +10,23 @@ import { CustomCursor } from "@/components/ui/CustomCursor";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { PLACEHOLDER_SECTIONS } from "@/lib/constants";
 import { AudioProvider } from "@/components/audio/AudioProvider";
+import { AboutSection } from "@/components/about/AboutSection";
 
 export function SiteExperience() {
   const [ready, setReady] = useState(false);
   const markReady = useCallback(() => setReady(true), []);
+
+  useEffect(() => {
+    if (!ready || !window.location.hash) return;
+    const frame = window.requestAnimationFrame(() => {
+      const targetId = decodeURIComponent(window.location.hash.slice(1));
+      document.getElementById(targetId)?.scrollIntoView({
+        behavior: "auto",
+        block: "start",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [ready]);
 
   return (
     <AudioProvider>
@@ -24,8 +37,11 @@ export function SiteExperience() {
         <PageTransition>
           <main>
             <HeroSection ready={ready} />
+            <AboutSection />
             <div className="future-sections">
-              {PLACEHOLDER_SECTIONS.map((section) => (
+              {PLACEHOLDER_SECTIONS.filter(
+                (section) => section.id !== "about",
+              ).map((section) => (
                 <section
                   id={section.id}
                   className="placeholder-section"

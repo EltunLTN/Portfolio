@@ -61,6 +61,8 @@ export const SOUND_ASSETS = {
   ambience: null as string | null,
   die: null as string | null,
   transition: null as string | null,
+  hallAmbience: null as string | null,
+  knight: null as string | null,
 } as const;
 
 export const QUALITY_SETTINGS = {

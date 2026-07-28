@@ -37,9 +37,42 @@ test("server-renders the PROBABIL portfolio foundation", async () => {
   assert.match(html, /I TURN UNCERTAINTY/);
   assert.match(html, /INTO SYSTEMS\./);
   assert.match(html, /INITIALISING PROBABILITY ENGINE/);
+  assert.match(html, /THE HALL OF DECISIONS/);
+  assert.match(html, /QUESTION THE OBVIOUS/);
+  assert.match(html, /DESIGN THE NEXT MOVE/);
+  assert.match(html, /CHAOS IS NOT THE OPPOSITE OF ORDER/);
+  assert.match(html, /OPERATING PRINCIPLES/);
+  assert.match(html, /ENTER THE PROJECT BOARD/);
   assert.match(html, /id="projects"/);
   assert.match(html, /COMING IN THE NEXT PHASE/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
+});
+
+test("keeps the Hall of Decisions route deterministic and legal", async () => {
+  const [aboutData, aboutSection, aboutCanvas, audio] = await Promise.all([
+    readFile(new URL("../data/about.ts", import.meta.url), "utf8"),
+    readFile(
+      new URL("../components/about/AboutSection.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/about/AboutCanvas.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/audio/AudioProvider.tsx", import.meta.url),
+      "utf8",
+    ),
+  ]);
+
+  for (const coordinate of ["B1", "C3", "E4", "F6", "H5"]) {
+    assert.match(aboutData, new RegExp(`coordinate: "${coordinate}"`));
+  }
+  assert.match(aboutData, /isLegalKnightMove/);
+  assert.match(aboutSection, /useSectionActivation/);
+  assert.match(aboutSection, /A symbolic chess knight moves/);
+  assert.match(aboutCanvas, /frameloop=/);
+  assert.match(audio, /playCue/);
 });
 
 test("keeps probability, loading, and audio contracts explicit", async () => {
@@ -80,7 +113,7 @@ test("keeps starter preview code out of the finished site", async () => {
 
   assert.match(page, /SiteExperience/);
   assert.match(layout, /PROBABIL/);
-  assert.match(layout, /og\.png/);
+  assert.match(layout, /og-hall\.jpg/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(
     access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)),

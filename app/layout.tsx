@@ -33,10 +33,10 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/og.png",
-        width: 1536,
-        height: 1024,
-        alt: "PROBABIL — Eltun Jalilli, AI Engineer",
+        url: "/og-hall.jpg",
+        width: 1672,
+        height: 941,
+        alt: "PROBABIL — The Hall of Decisions",
       },
     ],
   },
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    images: ["/og.png"],
+    images: ["/og-hall.jpg"],
   },
   robots: {
     index: true,

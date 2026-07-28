@@ -13,6 +13,7 @@ interface HeroCanvasProps {
   quality: PerformanceQuality;
   activationCount: number;
   onActivate: () => void;
+  active: boolean;
 }
 
 function CameraDrift({
@@ -39,6 +40,7 @@ export default function HeroCanvas({
   quality,
   activationCount,
   onActivate,
+  active,
 }: HeroCanvasProps) {
   const reducedMotion = useReducedMotion();
   const pointerDevice = usePointerDevice();
@@ -57,7 +59,7 @@ export default function HeroCanvas({
         alpha: false,
         powerPreference: quality === "low" ? "low-power" : "high-performance",
       }}
-      frameloop={reducedMotion ? "demand" : "always"}
+      frameloop={reducedMotion || !active ? "demand" : "always"}
       aria-hidden="true"
     >
       <Suspense fallback={null}>

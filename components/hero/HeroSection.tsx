@@ -34,6 +34,18 @@ export function HeroSection({ ready }: { ready: boolean }) {
   const [activationCount, setActivationCount] = useState(0);
   const [phrase, setPhrase] = useState("");
   const [geometryActive, setGeometryActive] = useState(false);
+  const [heroActive, setHeroActive] = useState(true);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setHeroActive(entry.isIntersecting),
+      { rootMargin: "15% 0px 15% 0px", threshold: 0.01 },
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -109,7 +121,7 @@ export function HeroSection({ ready }: { ready: boolean }) {
     <section
       id="home"
       ref={sectionRef}
-      className="hero-section"
+      className={`hero-section${heroActive ? " is-active" : " is-paused"}`}
       aria-labelledby="hero-title"
     >
       <div className="hero-coordinate hero-coordinate--top" aria-hidden="true">
@@ -128,6 +140,7 @@ export function HeroSection({ ready }: { ready: boolean }) {
               quality={quality}
               activationCount={activationCount}
               onActivate={activateProbability}
+              active={heroActive}
             />
           </WebGLErrorBoundary>
         ) : (
