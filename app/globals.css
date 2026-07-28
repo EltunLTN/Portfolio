@@ -24,6 +24,12 @@
   --font-mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", monospace;
   --header-height: 84px;
   --page-pad: clamp(24px, 5vw, 78px);
+  --space-content-sm: clamp(1rem, 2vw, 1.5rem);
+  --space-content-md: clamp(1.5rem, 3vw, 3rem);
+  --space-content-lg: clamp(3rem, 6vw, 6rem);
+  --space-section-desktop: clamp(7rem, 9vw, 12rem);
+  --about-scroll-distance: clamp(2720px, 384svh, 4960px);
+  --projects-scroll-distance: clamp(960px, 192svh, 2240px);
 }
 
 * {
@@ -42,7 +48,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  overflow-x: hidden;
+  overflow-x: clip;
   background:
     radial-gradient(circle at 71% 18%, rgba(41, 56, 80, 0.22), transparent 33%),
     radial-gradient(circle at 24% 8%, rgba(92, 36, 41, 0.08), transparent 28%),
@@ -1218,9 +1224,8 @@ button {
   --about-progress: 0;
   position: relative;
   z-index: 3;
-  height: 520svh;
-  min-height: 3200px;
-  overflow: clip;
+  height: calc(100svh + var(--about-scroll-distance));
+  overflow: visible;
   border-top: 1px solid var(--border-ivory);
   background:
     radial-gradient(circle at 50% 25%, rgba(34, 47, 69, 0.2), transparent 32%),
@@ -1232,7 +1237,7 @@ button {
   position: sticky;
   top: 0;
   height: 100svh;
-  min-height: 620px;
+  min-height: 0;
   overflow: hidden;
   isolation: isolate;
 }
@@ -1265,7 +1270,7 @@ button {
   left: 0;
   z-index: 8;
   height: 100svh;
-  min-height: 620px;
+  min-height: 0;
   overflow: hidden;
   pointer-events: none;
   opacity: calc(1 - var(--about-progress) * 9);
@@ -1428,9 +1433,9 @@ button {
 }
 
 .mindset-panel {
-  position: fixed;
-  right: var(--page-pad);
-  bottom: clamp(90px, 12vh, 130px);
+  position: absolute;
+  top: 0;
+  left: calc(100vw - (var(--page-pad) * 2) - min(31vw, 430px));
   width: min(31vw, 430px);
   padding: 24px 26px 25px;
   border-top: 1px solid var(--gold-dark);
@@ -1972,9 +1977,8 @@ button {
   --projects-progress: 0;
   position: relative;
   z-index: 4;
-  height: 350svh;
-  min-height: 2350px;
-  overflow: clip;
+  height: calc(100svh + var(--projects-scroll-distance));
+  overflow: visible;
   border-top: 1px solid var(--border-ivory);
   background:
     radial-gradient(circle at 50% 32%, rgba(38, 52, 72, 0.18), transparent 34%),
@@ -1986,7 +1990,7 @@ button {
   position: sticky;
   top: 0;
   height: 100svh;
-  min-height: 620px;
+  min-height: 0;
   overflow: hidden;
   isolation: isolate;
 }
@@ -2024,7 +2028,7 @@ button {
   inset: 0 0 auto;
   z-index: 8;
   height: 100svh;
-  min-height: 620px;
+  min-height: 0;
   overflow: hidden;
   pointer-events: none;
   opacity: calc(1 - var(--projects-progress) * 9);
@@ -2964,6 +2968,119 @@ html[data-custom-cursor="true"] canvas {
   }
 }
 
+@media (max-height: 800px) and (min-width: 901px) {
+  :root {
+    --header-height: 72px;
+    --about-scroll-distance: clamp(2240px, 336svh, 3260px);
+    --projects-scroll-distance: clamp(880px, 168svh, 1460px);
+  }
+
+  .hero-section {
+    padding-top: calc(var(--header-height) + 22px);
+    padding-bottom: 38px;
+  }
+
+  .hero-kicker {
+    margin-bottom: 18px;
+  }
+
+  .hero-alias {
+    font-size: clamp(62px, 7.5vw, 104px);
+  }
+
+  .hero-statement {
+    margin-top: 18px;
+    font-size: clamp(22px, 2vw, 31px);
+  }
+
+  .hero-actions-row {
+    margin-top: 22px;
+  }
+
+  .hero-quote {
+    margin-top: 18px;
+  }
+
+  .hero-metadata {
+    margin-top: 14px;
+  }
+
+  .about-intro,
+  .projects-header {
+    top: calc(var(--header-height) + 24px);
+  }
+
+  .about-intro h2,
+  .projects-header h2 {
+    font-size: clamp(50px, 7.4vw, 92px);
+  }
+
+  .about-intro__statement,
+  .projects-header__statement {
+    margin-top: 18px;
+  }
+
+  .mindset-panel {
+    width: min(31vw, 380px);
+    left: calc(100vw - (var(--page-pad) * 2) - min(31vw, 380px));
+    padding: 18px 20px;
+  }
+
+  .mindset-panel h3 {
+    margin-bottom: 12px;
+    font-size: clamp(23px, 2.2vw, 32px);
+  }
+
+  .journey-milestone {
+    padding: 20px 24px 22px;
+  }
+
+  .journey-milestone h3 {
+    font-size: clamp(34px, 3.8vw, 55px);
+  }
+
+  .about-principles {
+    top: calc(var(--header-height) + 20px);
+    bottom: 62px;
+    padding: 16px;
+  }
+
+  .principles-grid article {
+    min-height: 145px;
+    padding: 18px 20px;
+  }
+
+  .principles-grid h3 {
+    margin-top: 20px;
+  }
+
+  .core-traits {
+    margin-top: 16px;
+  }
+
+  .about-outro h3,
+  .skills-transition h3 {
+    font-size: clamp(42px, 5.4vw, 72px);
+  }
+
+  .about-progress {
+    bottom: 18px;
+  }
+
+  .project-filters {
+    top: calc(var(--header-height) + 8px);
+  }
+
+  .project-selector {
+    bottom: 18px;
+  }
+
+  .project-selector button {
+    min-height: 82px;
+    padding-block: 12px;
+  }
+}
+
 @media (max-width: 900px) {
   :root {
     --header-height: 72px;
@@ -3033,8 +3150,9 @@ html[data-custom-cursor="true"] canvas {
   }
 
   .about-section {
-    height: 470svh;
-    min-height: 3000px;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
   }
 
   .about-intro {
@@ -3068,6 +3186,155 @@ html[data-custom-cursor="true"] canvas {
   .core-traits {
     align-items: flex-start;
   }
+
+  .about-transition {
+    position: relative;
+    height: clamp(240px, 30svh, 360px);
+    min-height: 0;
+    opacity: 1;
+  }
+
+  .about-transition::before {
+    background: linear-gradient(180deg, #07090d, rgba(7, 9, 13, 0.2));
+  }
+
+  .about-transition__line {
+    top: 55%;
+    width: 80vw;
+    transform: translateX(-50%) scaleX(0.82);
+  }
+
+  .about-transition__tiles {
+    top: 55%;
+    width: 82vw;
+  }
+
+  .about-transition__tiles i {
+    height: 11vh;
+    opacity: 0.5;
+    transform: rotateX(72deg) translateY(-20px);
+  }
+
+  .about-transition p {
+    top: 36%;
+    width: 88vw;
+    font-size: clamp(17px, 3.4vw, 25px);
+  }
+
+  .about-stage {
+    position: relative;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .about-visual {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 0;
+    height: clamp(250px, 34svh, 420px);
+  }
+
+  .about-visual__veil {
+    background:
+      linear-gradient(0deg, #07090d 0%, transparent 48%),
+      linear-gradient(90deg, rgba(7, 9, 13, 0.32), transparent);
+  }
+
+  .about-content {
+    position: relative;
+    z-index: 4;
+    margin-top: -6svh;
+    padding: 0 var(--page-pad) var(--space-section-desktop);
+    background: linear-gradient(180deg, transparent, #07090d 5%);
+    pointer-events: auto;
+  }
+
+  .about-intro,
+  .journey-milestones,
+  .journey-milestone,
+  .decision-paths,
+  .about-principles,
+  .about-outro {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: auto;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  .about-intro {
+    padding-top: var(--space-content-lg);
+  }
+
+  .about-intro h2 {
+    max-width: 640px;
+  }
+
+  .mindset-panel {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: min(620px, 100%);
+    margin-top: var(--space-content-lg);
+  }
+
+  .journey-milestones {
+    display: grid;
+    margin-top: var(--space-section-desktop);
+    gap: var(--space-content-sm);
+  }
+
+  .journey-milestone {
+    min-height: 0;
+    padding: var(--space-content-md);
+    border-color: var(--border-ivory);
+    background: linear-gradient(135deg, rgba(12, 16, 23, 0.94), rgba(8, 11, 17, 0.82));
+  }
+
+  .decision-paths,
+  .about-principles,
+  .about-outro {
+    margin-top: var(--space-section-desktop);
+  }
+
+  .decision-paths {
+    padding: var(--space-content-lg) 0;
+    border-top: 1px solid var(--border-gold);
+    border-bottom: 1px solid var(--border-gold);
+  }
+
+  .about-principles {
+    padding: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .about-outro {
+    padding-bottom: var(--space-content-md);
+  }
+
+  .about-progress {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    z-index: 8;
+    margin: var(--space-content-lg) 0 0;
+    padding: 10px;
+    overflow-x: auto;
+    border: 1px solid var(--border-ivory);
+    background: rgba(7, 9, 13, 0.92);
+    backdrop-filter: blur(14px);
+  }
+
+  .about-coordinate {
+    display: none;
+  }
 }
 
 @media (max-width: 680px) {
@@ -3081,7 +3348,7 @@ html[data-custom-cursor="true"] canvas {
 
   .hero-section {
     display: block;
-    min-height: max(100svh, 780px);
+    min-height: max(100svh, 740px);
     padding-top: calc(var(--header-height) + 28px);
     padding-bottom: 42px;
   }
@@ -3089,7 +3356,7 @@ html[data-custom-cursor="true"] canvas {
   .hero-content {
     position: relative;
     width: 100%;
-    padding-top: 40vh;
+    padding-top: min(38svh, 320px);
     padding-bottom: 0;
   }
 
@@ -3159,9 +3426,7 @@ html[data-custom-cursor="true"] canvas {
     bottom: auto;
     width: 150%;
     min-width: 0;
-    height: 48vh;
-    min-height: 330px;
-    max-height: 460px;
+    height: clamp(310px, 44svh, 420px);
     opacity: 0.86;
   }
 
@@ -3218,8 +3483,8 @@ html[data-custom-cursor="true"] canvas {
 
   .about-transition {
     position: relative;
-    height: 42svh;
-    min-height: 300px;
+    height: 28svh;
+    min-height: 220px;
     opacity: 1;
   }
 
@@ -3266,8 +3531,8 @@ html[data-custom-cursor="true"] canvas {
     position: sticky;
     top: var(--header-height);
     z-index: 0;
-    height: 40svh;
-    min-height: 285px;
+    height: 32svh;
+    min-height: 240px;
   }
 
   .about-visual__veil {
@@ -3279,8 +3544,8 @@ html[data-custom-cursor="true"] canvas {
   .about-content {
     position: relative;
     z-index: 4;
-    margin-top: -9svh;
-    padding: 0 20px 92px;
+    margin-top: -5svh;
+    padding: 0 20px 72px;
     background: linear-gradient(180deg, transparent, #07090d 5%);
     pointer-events: auto;
   }
@@ -3302,7 +3567,7 @@ html[data-custom-cursor="true"] canvas {
   }
 
   .about-intro {
-    padding-top: 58px;
+    padding-top: 48px;
   }
 
   .about-intro h2 {
@@ -3338,8 +3603,8 @@ html[data-custom-cursor="true"] canvas {
 
   .journey-milestones {
     display: grid;
-    margin-top: 88px;
-    gap: 18px;
+    margin-top: 64px;
+    gap: 16px;
   }
 
   .journey-milestone {
@@ -3347,8 +3612,8 @@ html[data-custom-cursor="true"] canvas {
     top: auto;
     left: auto;
     width: auto;
-    min-height: 280px;
-    padding: 24px 20px;
+    min-height: 0;
+    padding: 22px 20px;
     border-color: var(--border-ivory);
     background: linear-gradient(135deg, rgba(12, 16, 23, 0.94), rgba(8, 11, 17, 0.82));
     opacity: 0.58;
@@ -3369,8 +3634,8 @@ html[data-custom-cursor="true"] canvas {
   }
 
   .decision-paths {
-    margin-top: 90px;
-    padding: 42px 0;
+    margin-top: 72px;
+    padding: 34px 0;
     border-top: 1px solid var(--border-gold);
     border-bottom: 1px solid var(--border-gold);
   }
@@ -3390,7 +3655,7 @@ html[data-custom-cursor="true"] canvas {
   }
 
   .about-principles {
-    margin-top: 90px;
+    margin-top: 72px;
     padding: 0;
     background: transparent;
     backdrop-filter: none;
@@ -3402,7 +3667,7 @@ html[data-custom-cursor="true"] canvas {
   }
 
   .principles-grid article {
-    min-height: 190px;
+    min-height: 0;
     padding: 25px 21px;
   }
 
@@ -3421,7 +3686,7 @@ html[data-custom-cursor="true"] canvas {
   }
 
   .about-outro {
-    margin-top: 110px;
+    margin-top: 76px;
     padding-bottom: 35px;
   }
 
@@ -3439,12 +3704,12 @@ html[data-custom-cursor="true"] canvas {
   }
 
   .about-progress {
-    position: sticky;
+    position: relative;
     right: auto;
-    bottom: 12px;
+    bottom: auto;
     left: auto;
     z-index: 8;
-    margin: 65px -10px 0;
+    margin: 48px -10px 0;
     padding: 10px;
     overflow-x: auto;
     border: 1px solid var(--border-ivory);
@@ -3483,15 +3748,15 @@ html[data-custom-cursor="true"] canvas {
 
 @media (max-width: 390px) {
   .hero-section {
-    min-height: 820px;
+    min-height: max(100svh, 760px);
   }
 
   .hero-content {
-    padding-top: 350px;
+    padding-top: min(38svh, 310px);
   }
 
   .hero-visual {
-    height: 380px;
+    height: clamp(310px, 44svh, 380px);
   }
 
   .magnetic-button {
@@ -3533,8 +3798,8 @@ html[data-custom-cursor="true"] canvas {
 
   .about-transition {
     position: relative;
-    height: 34svh;
-    min-height: 260px;
+    height: clamp(220px, 28svh, 340px);
+    min-height: 0;
     opacity: 1;
   }
 
@@ -3556,15 +3821,15 @@ html[data-custom-cursor="true"] canvas {
   .about-visual {
     position: sticky;
     top: var(--header-height);
-    height: 44svh;
-    min-height: 300px;
+    height: clamp(240px, 32svh, 400px);
+    min-height: 0;
   }
 
   .about-content.is-reduced-motion {
     position: relative;
     z-index: 4;
-    margin-top: -8svh;
-    padding: 70px var(--page-pad) 100px;
+    margin-top: -5svh;
+    padding: var(--space-content-lg) var(--page-pad) var(--space-section-desktop);
     background: linear-gradient(180deg, transparent, #07090d 4%);
     pointer-events: auto;
   }
@@ -3596,12 +3861,12 @@ html[data-custom-cursor="true"] canvas {
 
   .about-content.is-reduced-motion .journey-milestones {
     display: grid;
-    margin-top: 80px;
+    margin-top: var(--space-section-desktop);
     gap: 14px;
   }
 
   .about-content.is-reduced-motion .journey-milestone {
-    min-height: 230px;
+    min-height: 0;
     border-color: var(--border-ivory);
     opacity: 1;
   }
@@ -3609,7 +3874,7 @@ html[data-custom-cursor="true"] canvas {
   .about-content.is-reduced-motion .decision-paths,
   .about-content.is-reduced-motion .about-principles,
   .about-content.is-reduced-motion .about-outro {
-    margin-top: 90px;
+    margin-top: var(--space-section-desktop);
   }
 
   .about-content.is-reduced-motion .about-principles {
@@ -3644,38 +3909,6 @@ html[data-custom-cursor="true"] canvas {
 
 @media (max-width: 900px) {
   .projects-section {
-    height: 320svh;
-    min-height: 2450px;
-  }
-
-  .projects-header {
-    width: 72vw;
-  }
-
-  .projects-header h2 {
-    font-size: clamp(58px, 11vw, 96px);
-  }
-
-  .project-filters {
-    align-items: flex-start;
-  }
-
-  .project-detail {
-    width: 64vw;
-  }
-
-  .skills-transition {
-    width: 70vw;
-  }
-
-  .skills-transition__modules {
-    left: calc(100% + 3vw);
-    width: 25vw;
-  }
-}
-
-@media (max-width: 680px) {
-  .projects-section {
     height: auto;
     min-height: 0;
     overflow: visible;
@@ -3683,8 +3916,8 @@ html[data-custom-cursor="true"] canvas {
 
   .projects-transition {
     position: relative;
-    height: 40svh;
-    min-height: 310px;
+    height: clamp(240px, 30svh, 360px);
+    min-height: 0;
     opacity: 1;
   }
 
@@ -3725,8 +3958,7 @@ html[data-custom-cursor="true"] canvas {
     position: sticky;
     top: var(--header-height);
     z-index: 0;
-    height: 42svh;
-    min-height: 300px;
+    height: clamp(250px, 34svh, 420px);
   }
 
   .projects-visual__veil,
@@ -3740,8 +3972,8 @@ html[data-custom-cursor="true"] canvas {
     left: auto;
     z-index: 4;
     width: auto;
-    margin-top: -8svh;
-    padding: 58px 20px 68px;
+    margin-top: -6svh;
+    padding: 52px var(--page-pad) 56px;
     opacity: 1;
     visibility: visible;
     background: linear-gradient(180deg, transparent, #07090d 8%);
@@ -3772,7 +4004,7 @@ html[data-custom-cursor="true"] canvas {
     position: relative;
     inset: auto;
     z-index: 5;
-    padding: 0 20px;
+    padding: 0 var(--page-pad);
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
@@ -3824,7 +4056,7 @@ html[data-custom-cursor="true"] canvas {
   }
 
   .project-selector button {
-    min-height: 144px;
+    min-height: 132px;
     padding: 20px;
   }
 
@@ -3855,7 +4087,7 @@ html[data-custom-cursor="true"] canvas {
     bottom: auto;
     z-index: 10;
     width: auto;
-    margin: 32px 20px 0;
+    margin: 32px var(--page-pad) 0;
     padding: 22px 20px 32px;
     border: 1px solid var(--border-gold);
     box-shadow: 0 -25px 60px rgba(0, 0, 0, 0.3);
@@ -3910,8 +4142,8 @@ html[data-custom-cursor="true"] canvas {
     left: auto;
     z-index: 5;
     width: auto;
-    margin-top: 100px;
-    padding: 72px 20px 110px;
+    margin-top: 72px;
+    padding: 64px var(--page-pad) 88px;
     overflow: hidden;
     border-top: 1px solid var(--border-gold);
     opacity: 1;
@@ -3953,8 +4185,8 @@ html[data-custom-cursor="true"] canvas {
 
   .projects-transition {
     position: relative;
-    height: 34svh;
-    min-height: 270px;
+    height: clamp(220px, 28svh, 340px);
+    min-height: 0;
     opacity: 1;
   }
 
@@ -3981,8 +4213,8 @@ html[data-custom-cursor="true"] canvas {
   .projects-visual {
     position: sticky;
     top: var(--header-height);
-    height: 48svh;
-    min-height: 320px;
+    height: clamp(240px, 34svh, 420px);
+    min-height: 0;
   }
 
   .projects-header {
@@ -3991,7 +4223,7 @@ html[data-custom-cursor="true"] canvas {
     left: auto;
     z-index: 4;
     width: auto;
-    padding: 70px var(--page-pad);
+    padding: var(--space-content-lg) var(--page-pad);
     opacity: 1;
     visibility: visible;
     background: linear-gradient(180deg, transparent, #07090d 7%);
@@ -4040,8 +4272,8 @@ html[data-custom-cursor="true"] canvas {
     top: auto;
     left: auto;
     width: auto;
-    margin-top: 90px;
-    padding: 80px var(--page-pad) 120px;
+    margin-top: var(--space-content-lg);
+    padding: var(--space-content-lg) var(--page-pad) var(--space-section-desktop);
     opacity: 1;
     visibility: visible;
     transform: none;

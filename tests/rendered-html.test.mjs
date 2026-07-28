@@ -172,3 +172,40 @@ test("keeps starter preview code out of the finished site", async () => {
     access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)),
   );
 });
+
+test("keeps sticky narratives attached to visible, responsive stages", async () => {
+  const [styles, aboutProgress, projectsProgress] = await Promise.all([
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+    readFile(
+      new URL("../hooks/useAboutProgress.ts", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../hooks/useProjectsProgress.ts", import.meta.url),
+      "utf8",
+    ),
+  ]);
+
+  assert.match(
+    styles,
+    /height:\s*calc\(100svh \+ var\(--about-scroll-distance\)\)/,
+  );
+  assert.match(
+    styles,
+    /height:\s*calc\(100svh \+ var\(--projects-scroll-distance\)\)/,
+  );
+  assert.doesNotMatch(
+    styles,
+    /\.about-section\s*\{[^}]*overflow:\s*clip/s,
+  );
+  assert.doesNotMatch(
+    styles,
+    /\.projects-section\s*\{[^}]*overflow:\s*clip/s,
+  );
+  assert.match(
+    styles,
+    /@media \(max-height: 800px\) and \(min-width: 901px\)/,
+  );
+  assert.match(aboutProgress, /\(min-width: 901px\)/);
+  assert.match(projectsProgress, /\(max-width: 900px\)/);
+});

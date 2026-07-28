@@ -83,8 +83,7 @@ export function useAboutProgress(sectionRef: React.RefObject<HTMLElement | null>
         },
       });
 
-    media.add("(min-width: 681px)", createTrigger);
-    media.add("(max-width: 680px)", createTrigger);
+    media.add("(min-width: 901px)", createTrigger);
     const refreshFrame = window.requestAnimationFrame(() =>
       ScrollTrigger.refresh(),
     );
@@ -101,6 +100,15 @@ export function useAboutProgress(sectionRef: React.RefObject<HTMLElement | null>
       const section = sectionRef.current;
       const stage = JOURNEY_STAGES[index];
       if (!section || !stage) return;
+      if (window.matchMedia("(max-width: 900px)").matches) {
+        section
+          .querySelector<HTMLElement>(`[data-stage="${stage.id}"]`)
+          ?.scrollIntoView({
+            behavior: reducedMotion ? "auto" : "smooth",
+            block: "center",
+          });
+        return;
+      }
       const midpoint = (stage.progressRange[0] + stage.progressRange[1]) / 2;
       const top = section.offsetTop;
       const distance = Math.max(section.offsetHeight - window.innerHeight, 0);

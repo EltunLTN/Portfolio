@@ -37,8 +37,8 @@ export function useProjectsProgress(
   useLayoutEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-    const mobile = window.matchMedia("(max-width: 680px)").matches;
-    if (reducedMotion || mobile) {
+    const flowLayout = window.matchMedia("(max-width: 900px)").matches;
+    if (reducedMotion || flowLayout) {
       const complete: ProgressState = { phase: "board", assemblyStep: 5 };
       stateRef.current = complete;
       section.style.setProperty("--projects-progress", "0.55");
