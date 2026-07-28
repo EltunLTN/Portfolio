@@ -11,7 +11,7 @@ export const HERO_CONTENT = {
   label: "PROBABILITY // INTELLIGENCE // CREATION",
   name: "ELTUN JALILLI",
   alias: "PROBABIL",
-  statement: "I TURN UNCERTAINTY INTO SYSTEMS.",
+  statement: ["I TURN UNCERTAINTY", "INTO SYSTEMS."],
   supporting:
     "AI engineer and software developer exploring the space between probability, logic, strategy and creation.",
   primaryAction: "EXPLORE THE UNIVERSE",
@@ -27,6 +27,8 @@ export const PROBABILITY_PHRASES = [
   "EVERY SYSTEM BEGINS AS A QUESTION.",
   "LOGIC IS THE ARCHITECTURE OF CHAOS.",
   "POSSIBILITY PRECEDES CREATION.",
+  "THE UNKNOWN IS A SPACE FOR DESIGN.",
+  "ORDER IS BUILT, NOT DISCOVERED.",
 ] as const;
 
 export const PLACEHOLDER_SECTIONS = [
@@ -46,6 +48,7 @@ export const ANIMATION_TIMING = {
   heroStep: 0.1,
   probabilityCooldown: 1400,
   phraseVisibility: 2600,
+  loaderSafetyTimeout: 6000,
 } as const;
 
 export const PROFILE_LINKS = {
@@ -55,8 +58,13 @@ export const PROFILE_LINKS = {
 } as const;
 
 export const SOUND_ASSETS = {
-  ambience: null,
-  die: null,
-  transition: null,
+  ambience: null as string | null,
+  die: null as string | null,
+  transition: null as string | null,
 } as const;
 
+export const QUALITY_SETTINGS = {
+  high: { maxDpr: 1.8, particleCount: 420, pointerParallax: true },
+  medium: { maxDpr: 1.45, particleCount: 240, pointerParallax: true },
+  low: { maxDpr: 1.1, particleCount: 110, pointerParallax: false },
+} as const;

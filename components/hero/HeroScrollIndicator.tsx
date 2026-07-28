@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export function HeroScrollIndicator() {
+export function HeroScrollIndicator({ ready }: { ready: boolean }) {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
@@ -13,7 +13,9 @@ export function HeroScrollIndicator() {
 
   return (
     <div
-      className={`scroll-indicator${visible ? "" : " is-hidden"}`}
+      className={`scroll-indicator${ready ? " is-ready" : ""}${
+        visible ? "" : " is-hidden"
+      }`}
       aria-hidden="true"
     >
       <span>SCROLL TO ENTER</span>
@@ -23,4 +25,3 @@ export function HeroScrollIndicator() {
     </div>
   );
 }
-

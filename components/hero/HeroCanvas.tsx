@@ -6,6 +6,8 @@ import type { PerformanceQuality } from "@/types";
 import { CosmicEnvironment } from "./CosmicEnvironment";
 import { ProbabilityDie } from "./ProbabilityDie";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { usePointerDevice } from "@/hooks/usePointerDevice";
+import { QUALITY_SETTINGS } from "@/lib/constants";
 
 interface HeroCanvasProps {
   quality: PerformanceQuality;
@@ -39,13 +41,17 @@ export default function HeroCanvas({
   onActivate,
 }: HeroCanvasProps) {
   const reducedMotion = useReducedMotion();
-  const dpr: [number, number] =
-    quality === "high" ? [1, 1.8] : quality === "medium" ? [1, 1.45] : [0.8, 1.1];
+  const pointerDevice = usePointerDevice();
+  const settings = QUALITY_SETTINGS[quality];
+  const dpr: [number, number] = [
+    quality === "low" ? 0.8 : 1,
+    settings.maxDpr,
+  ];
 
   return (
     <Canvas
       dpr={dpr}
-      camera={{ position: [0, 0, 5], fov: 38 }}
+      camera={{ position: [0, 0, 5], fov: quality === "low" ? 43 : 38 }}
       gl={{
         antialias: quality !== "low",
         alpha: false,
@@ -55,7 +61,13 @@ export default function HeroCanvas({
       aria-hidden="true"
     >
       <Suspense fallback={null}>
-        <CameraDrift enabled={!reducedMotion && quality !== "low"}>
+        <CameraDrift
+          enabled={
+            !reducedMotion &&
+            settings.pointerParallax &&
+            pointerDevice === "fine"
+          }
+        >
           <CosmicEnvironment quality={quality} />
           <ProbabilityDie
             activationCount={activationCount}

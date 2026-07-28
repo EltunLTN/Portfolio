@@ -5,7 +5,11 @@ import { RoundedBox } from "@react-three/drei/core/RoundedBox.js";
 import { useFrame } from "@react-three/fiber";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
-import type { Group, MeshStandardMaterial } from "three";
+import {
+  CylinderGeometry,
+  MeshStandardMaterial,
+  type Group,
+} from "three";
 import type { DieInteractionProps } from "@/types";
 import { settleEase } from "@/lib/animation";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -16,11 +20,65 @@ type PipFace = {
 };
 
 const PIP = 0.34;
-const FACE = 0.786;
+const FACE = 0.776;
+const PIP_GEOMETRY = new CylinderGeometry(0.086, 0.086, 0.027, 24);
+const PIP_MATERIAL = new MeshStandardMaterial({
+  color: "#ae8849",
+  roughness: 0.34,
+  metalness: 0.8,
+});
+
+type FaceValue = 1 | 2 | 3 | 4 | 5 | 6;
+
+const PIP_LAYOUTS: Record<FaceValue, readonly [number, number][]> = {
+  1: [[0, 0]],
+  2: [
+    [-PIP, PIP],
+    [PIP, -PIP],
+  ],
+  3: [
+    [-PIP, PIP],
+    [0, 0],
+    [PIP, -PIP],
+  ],
+  4: [
+    [-PIP, PIP],
+    [PIP, PIP],
+    [-PIP, -PIP],
+    [PIP, -PIP],
+  ],
+  5: [
+    [-PIP, PIP],
+    [PIP, PIP],
+    [0, 0],
+    [-PIP, -PIP],
+    [PIP, -PIP],
+  ],
+  6: [
+    [-PIP, PIP],
+    [PIP, PIP],
+    [-PIP, 0],
+    [PIP, 0],
+    [-PIP, -PIP],
+    [PIP, -PIP],
+  ],
+};
+
+export const DIE_FACE_VALUES = {
+  front: 1,
+  back: 6,
+  left: 3,
+  right: 4,
+  top: 2,
+  bottom: 5,
+} as const satisfies Record<
+  "front" | "back" | "left" | "right" | "top" | "bottom",
+  FaceValue
+>;
 
 function facePips(
   side: "front" | "back" | "left" | "right" | "top" | "bottom",
-  points: [number, number][],
+  points: readonly [number, number][],
 ): PipFace[] {
   return points.map(([a, b]) => {
     switch (side) {
@@ -41,37 +99,12 @@ function facePips(
 }
 
 const PIPS: PipFace[] = [
-  ...facePips("front", [[0, 0]]),
-  ...facePips("back", [
-    [-PIP, PIP],
-    [PIP, -PIP],
-  ]),
-  ...facePips("left", [
-    [-PIP, PIP],
-    [0, 0],
-    [PIP, -PIP],
-  ]),
-  ...facePips("right", [
-    [-PIP, PIP],
-    [PIP, PIP],
-    [-PIP, -PIP],
-    [PIP, -PIP],
-  ]),
-  ...facePips("top", [
-    [-PIP, PIP],
-    [PIP, PIP],
-    [0, 0],
-    [-PIP, -PIP],
-    [PIP, -PIP],
-  ]),
-  ...facePips("bottom", [
-    [-PIP, PIP],
-    [PIP, PIP],
-    [-PIP, 0],
-    [PIP, 0],
-    [-PIP, -PIP],
-    [PIP, -PIP],
-  ]),
+  ...facePips("front", PIP_LAYOUTS[DIE_FACE_VALUES.front]),
+  ...facePips("back", PIP_LAYOUTS[DIE_FACE_VALUES.back]),
+  ...facePips("left", PIP_LAYOUTS[DIE_FACE_VALUES.left]),
+  ...facePips("right", PIP_LAYOUTS[DIE_FACE_VALUES.right]),
+  ...facePips("top", PIP_LAYOUTS[DIE_FACE_VALUES.top]),
+  ...facePips("bottom", PIP_LAYOUTS[DIE_FACE_VALUES.bottom]),
 ];
 
 export function ProbabilityDie({
@@ -88,8 +121,9 @@ export function ProbabilityDie({
   useFrame(({ clock, pointer }, delta) => {
     const group = groupRef.current;
     if (!group || reducedMotion) return;
-    group.rotation.y += delta * 0.075;
-    group.rotation.x += delta * 0.035;
+    const idleSpeed = hovered ? 0.38 : 1;
+    group.rotation.y += delta * 0.075 * idleSpeed;
+    group.rotation.x += delta * 0.035 * idleSpeed;
     group.position.y = Math.sin(clock.elapsedTime * 0.43 + idlePhase) * 0.08;
     group.rotation.z +=
       (pointer.x * 0.055 - group.rotation.z) * Math.min(delta * 1.5, 1);
@@ -172,14 +206,9 @@ export function ProbabilityDie({
           key={`${pip.position.join("-")}-${index}`}
           position={pip.position}
           rotation={pip.rotation}
-        >
-          <cylinderGeometry args={[0.086, 0.086, 0.027, 24]} />
-          <meshStandardMaterial
-            color="#ae8849"
-            roughness={0.34}
-            metalness={0.8}
-          />
-        </mesh>
+          geometry={PIP_GEOMETRY}
+          material={PIP_MATERIAL}
+        />
       ))}
     </group>
   );

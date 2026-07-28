@@ -37,8 +37,8 @@ export function HeroContent({ ready }: { ready: boolean }) {
           "-=0.3",
         )
         .from(
-          ".hero-statement",
-          { opacity: 0, y: 18, duration: 0.48 },
+          ".hero-statement__line",
+          { opacity: 0, y: 18, duration: 0.48, stagger: 0.06 },
           "-=0.35",
         )
         .from(
@@ -79,7 +79,13 @@ export function HeroContent({ ready }: { ready: boolean }) {
         ))}
       </h1>
       <div className="hero-alias hero-reveal">{HERO_CONTENT.alias}</div>
-      <p className="hero-statement hero-reveal">{HERO_CONTENT.statement}</p>
+      <p className="hero-statement hero-reveal">
+        {HERO_CONTENT.statement.map((line) => (
+          <span className="hero-statement__line" key={line}>
+            {line}
+          </span>
+        ))}
+      </p>
       <p className="hero-supporting hero-reveal">{HERO_CONTENT.supporting}</p>
 
       <div className="hero-actions-row hero-reveal">

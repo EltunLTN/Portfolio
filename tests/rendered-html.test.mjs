@@ -34,11 +34,41 @@ test("server-renders the PROBABIL portfolio foundation", async () => {
     /<title>Eltun Jalilli — AI Engineer and Creative Developer<\/title>/i,
   );
   assert.match(html, /PROBABIL/);
-  assert.match(html, /I TURN UNCERTAINTY INTO SYSTEMS\./);
+  assert.match(html, /I TURN UNCERTAINTY/);
+  assert.match(html, /INTO SYSTEMS\./);
   assert.match(html, /INITIALISING PROBABILITY ENGINE/);
   assert.match(html, /id="projects"/);
   assert.match(html, /COMING IN THE NEXT PHASE/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
+});
+
+test("keeps probability, loading, and audio contracts explicit", async () => {
+  const [constants, die, loader, audio] = await Promise.all([
+    readFile(new URL("../lib/constants.ts", import.meta.url), "utf8"),
+    readFile(
+      new URL("../components/hero/ProbabilityDie.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/loading/CinematicLoader.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/audio/AudioProvider.tsx", import.meta.url),
+      "utf8",
+    ),
+  ]);
+
+  assert.match(constants, /THE UNKNOWN IS A SPACE FOR DESIGN\./);
+  assert.match(constants, /ORDER IS BUILT, NOT DISCOVERED\./);
+  assert.match(die, /front:\s*1/);
+  assert.match(die, /back:\s*6/);
+  assert.match(die, /left:\s*3/);
+  assert.match(die, /right:\s*4/);
+  assert.match(die, /top:\s*2/);
+  assert.match(die, /bottom:\s*5/);
+  assert.match(loader, /loaderSafetyTimeout/);
+  assert.match(audio, /sessionStorage/);
 });
 
 test("keeps starter preview code out of the finished site", async () => {
@@ -56,4 +86,3 @@ test("keeps starter preview code out of the finished site", async () => {
     access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)),
   );
 });
-

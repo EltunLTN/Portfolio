@@ -11,6 +11,7 @@ import { SacredGeometry } from "./SacredGeometry";
 import { WebGLErrorBoundary } from "./WebGLErrorBoundary";
 import { useDevicePerformance } from "@/hooks/useDevicePerformance";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useWebGLSupport } from "@/hooks/useWebGLSupport";
 import {
   ANIMATION_TIMING,
   PROBABILITY_PHRASES,
@@ -21,38 +22,25 @@ const HeroCanvas = dynamic(() => import("./HeroCanvas"), {
   loading: () => null,
 });
 
-function supportsWebGL(): boolean {
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext("webgl") ||
-          canvas.getContext("experimental-webgl")),
-    );
-  } catch {
-    return false;
-  }
-}
-
 export function HeroSection({ ready }: { ready: boolean }) {
   const quality = useDevicePerformance();
   const reducedMotion = useReducedMotion();
+  const webglAvailable = useWebGLSupport();
   const sectionRef = useRef<HTMLElement>(null);
   const cooldownRef = useRef(false);
+  const cooldownTimerRef = useRef<number | null>(null);
   const phraseTimerRef = useRef<number | null>(null);
   const phraseIndexRef = useRef(-1);
-  const [webglAvailable, setWebglAvailable] = useState(true);
   const [activationCount, setActivationCount] = useState(0);
   const [phrase, setPhrase] = useState("");
   const [geometryActive, setGeometryActive] = useState(false);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      setWebglAvailable(supportsWebGL());
-    });
     return () => {
-      window.cancelAnimationFrame(frame);
       if (phraseTimerRef.current) window.clearTimeout(phraseTimerRef.current);
+      if (cooldownTimerRef.current) {
+        window.clearTimeout(cooldownTimerRef.current);
+      }
     };
   }, []);
 
@@ -100,7 +88,10 @@ export function HeroSection({ ready }: { ready: boolean }) {
       setPhrase("");
       setGeometryActive(false);
     }, ANIMATION_TIMING.phraseVisibility);
-    window.setTimeout(() => {
+    if (cooldownTimerRef.current) {
+      window.clearTimeout(cooldownTimerRef.current);
+    }
+    cooldownTimerRef.current = window.setTimeout(() => {
       cooldownRef.current = false;
     }, ANIMATION_TIMING.probabilityCooldown);
   }, []);
@@ -148,16 +139,26 @@ export function HeroSection({ ready }: { ready: boolean }) {
         </div>
       </div>
 
-      <div className={`probability-message${phrase ? " is-visible" : ""}`}>
+      <div
+        className={`probability-message${phrase ? " is-visible" : ""}`}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
         <span>PROBABILITY EVENT</span>
-        <p aria-live="polite">{phrase}</p>
+        <p>{phrase}</p>
       </div>
 
+      <p id="die-interaction-description" className="sr-only">
+        Activate the probability die to reveal one statement about logic,
+        uncertainty, order, or creation.
+      </p>
       <button
         type="button"
         className="die-access-button"
         onClick={activateProbability}
-        aria-label="Roll possibility and reveal a philosophical phrase"
+        aria-label="Roll the probability die to reveal a philosophical statement"
+        aria-describedby="die-interaction-description"
         data-cursor="interactive"
       >
         <Dice5 size={15} strokeWidth={1.4} aria-hidden="true" />
@@ -169,7 +170,7 @@ export function HeroSection({ ready }: { ready: boolean }) {
         <i />
         <span>SCENE QUALITY: {quality.toUpperCase()}</span>
       </div>
-      <HeroScrollIndicator />
+      <HeroScrollIndicator ready={ready} />
     </section>
   );
 }

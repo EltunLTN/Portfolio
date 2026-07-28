@@ -1,18 +1,25 @@
 "use client";
 
 import { Volume2, VolumeX } from "lucide-react";
-import { useState } from "react";
+import { useAudio } from "@/components/audio/AudioProvider";
 
 export function SoundToggle() {
-  const [enabled, setEnabled] = useState(false);
+  const { enabled, toggle, available } = useAudio();
 
   return (
     <button
       type="button"
       className="sound-toggle"
       aria-pressed={enabled}
-      aria-label={enabled ? "Disable sound" : "Enable sound"}
-      onClick={() => setEnabled((current) => !current)}
+      aria-label={
+        available
+          ? enabled
+            ? "Disable sound"
+            : "Enable sound"
+          : "Toggle sound preference; audio assets are not installed yet"
+      }
+      title={available ? undefined : "Audio-ready mode — assets coming later"}
+      onClick={toggle}
       data-cursor="interactive"
     >
       {enabled ? (
@@ -24,4 +31,3 @@ export function SoundToggle() {
     </button>
   );
 }
-

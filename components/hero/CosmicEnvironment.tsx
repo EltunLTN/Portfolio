@@ -3,6 +3,7 @@
 import { Line } from "@react-three/drei/core/Line.js";
 import { Stars } from "@react-three/drei/core/Stars.js";
 import type { PerformanceQuality } from "@/types";
+import { QUALITY_SETTINGS } from "@/lib/constants";
 
 const ORBIT_A: [number, number, number][] = Array.from(
   { length: 65 },
@@ -25,7 +26,7 @@ export function CosmicEnvironment({
 }: {
   quality: PerformanceQuality;
 }) {
-  const starCount = quality === "high" ? 420 : quality === "medium" ? 240 : 110;
+  const starCount = QUALITY_SETTINGS[quality].particleCount;
 
   return (
     <>
