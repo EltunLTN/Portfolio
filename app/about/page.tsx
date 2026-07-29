@@ -1,108 +1,94 @@
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
-import {
-  ABOUT_INTRO,
-  ABOUT_JOURNEY,
-  CORE_TRAITS,
-  PRINCIPLES,
-  PROFESSIONAL_TIMELINE,
-} from "@/data/about";
+import Link from "next/link";
+import { ArrowRight, BookOpen, Clapperboard, Crown } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { SectionHeading } from "@/components/ui/SectionHeading";
+import { getPublishedCounts } from "@/lib/archive/queries";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "About",
+  title: "About Archives",
   description:
-    "The curiosity, systems thinking and principles behind Eltun Jalilli’s work.",
+    "Three focused personal archives: books, cinema and analysed chess games.",
 };
 
-export default function AboutPage() {
+const archives = [
+  {
+    href: "/about/library",
+    eyebrow: "Library",
+    title: "Books",
+    description: "Books I have read, am reading or plan to read.",
+    countKey: "books" as const,
+    countLabel: "published books",
+    icon: BookOpen,
+    className: "about-archive-panel--library",
+  },
+  {
+    href: "/about/cinema",
+    eyebrow: "Cinema",
+    title: "Films",
+    description: "Films that stayed with me.",
+    countKey: "films" as const,
+    countLabel: "published films",
+    icon: Clapperboard,
+    className: "about-archive-panel--cinema",
+  },
+  {
+    href: "/about/chess",
+    eyebrow: "Chess",
+    title: "Chess",
+    description: "Games, decisions, mistakes and decisive moves.",
+    countKey: "chess" as const,
+    countLabel: "published games",
+    icon: Crown,
+    className: "about-archive-panel--chess",
+  },
+];
+
+export default async function AboutPage() {
+  const counts = await getPublishedCounts().catch(() => ({
+    books: 0,
+    films: 0,
+    chess: 0,
+  }));
+
   return (
-    <main id="main-content">
-      <PageHeader
-        eyebrow="About"
-        title="Curiosity shaped by systems."
-        description={ABOUT_INTRO.identity}
-        aside={
-          <div className="trait-cloud" aria-label="Core traits">
-            {CORE_TRAITS.map((trait) => (
-              <span key={trait}>{trait}</span>
-            ))}
-          </div>
-        }
-      />
-
-      <section className="section about-introduction">
-        <PageContainer className="editorial-split">
-          <p className="editorial-kicker">How I approach the work</p>
-          <p className="editorial-copy">{ABOUT_INTRO.focus}</p>
-        </PageContainer>
-      </section>
-
-      <section className="section section--surface">
-        <PageContainer>
-          <SectionHeading
-            eyebrow="Journey"
-            title="A direction built through questions."
-            description="Not a timeline of titles, but a progression in how I think about problems and products."
-          />
-          <ol className="journey-list">
-            {ABOUT_JOURNEY.map((item, index) => (
-              <li key={item.id}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <div>
-                  <p>{item.label}</p>
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </PageContainer>
-      </section>
-
-      {PROFESSIONAL_TIMELINE.length ? (
-        <section className="section">
-          <PageContainer>
-            <SectionHeading eyebrow="Experience" title="Professional timeline" />
-            <div className="timeline">
-              {PROFESSIONAL_TIMELINE.map((item) => (
-                <article key={`${item.period}-${item.title}`}>
-                  <small>{item.period}</small>
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                </article>
-              ))}
-            </div>
-          </PageContainer>
-        </section>
-      ) : null}
-
-      <section className="section">
-        <PageContainer>
-          <SectionHeading
-            eyebrow="Principles"
-            title="Four rules for useful work."
-          />
-          <div className="principles-grid">
-            {PRINCIPLES.map((principle, index) => (
-              <article key={principle.title}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <h3>{principle.title}</h3>
-                <p>{principle.description}</p>
-              </article>
-            ))}
-          </div>
-          <div className="inline-cta">
-            <p>See how these ideas become working systems.</p>
-            <Button href="/projects" variant="text">
-              Explore projects <ArrowRight size={17} aria-hidden="true" />
-            </Button>
-          </div>
-        </PageContainer>
-      </section>
+    <main id="main-content" className="about-gateway">
+      <PageContainer className="about-gateway__header">
+        <p className="eyebrow">About / Archives</p>
+        <h1>Three ways of paying attention.</h1>
+        <p>Choose an archive to enter.</p>
+      </PageContainer>
+      <PageContainer className="about-archive-grid">
+        {archives.map((archive) => {
+          const Icon = archive.icon;
+          return (
+            <Link
+              key={archive.href}
+              href={archive.href}
+              className={`about-archive-panel ${archive.className}`}
+            >
+              <div className="about-archive-panel__visual" aria-hidden="true">
+                <Icon strokeWidth={1.2} />
+                <i />
+                <i />
+                <i />
+              </div>
+              <div className="about-archive-panel__copy">
+                <p>{archive.eyebrow}</p>
+                <h2>{archive.title}</h2>
+                <p>{archive.description}</p>
+                <span>
+                  {counts[archive.countKey]} {archive.countLabel}
+                </span>
+              </div>
+              <span className="about-archive-panel__action">
+                Enter archive <ArrowRight size={17} aria-hidden="true" />
+              </span>
+            </Link>
+          );
+        })}
+      </PageContainer>
     </main>
   );
 }

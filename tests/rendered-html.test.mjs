@@ -71,7 +71,10 @@ test("server-renders the redesigned home as a focused overview", async () => {
 
 test("all primary routes and a project case study return meaningful HTML", async () => {
   const expectations = [
-    ["/about", /Curiosity shaped by systems\./],
+    ["/about", /Three ways of paying attention\./],
+    ["/about/library", /Books, ideas and unfinished questions\./],
+    ["/about/cinema", /Films, visual ideas and stories that remained\./],
+    ["/about/chess", /Games, decisions, mistakes and decisive moves\./],
     ["/projects", /Ideas made testable\./],
     ["/projects/codeproof-ai", /What needed to change/],
     ["/skills", /Capabilities work in systems\./],
@@ -84,6 +87,27 @@ test("all primary routes and a project case study return meaningful HTML", async
     assert.equal(response.status, 200, pathname);
     assert.match(await response.text(), pattern, pathname);
   }
+});
+
+test("about is a focused three-archive gateway with no biography", async () => {
+  const response = await render("/about");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+
+  for (const label of ["Books", "Films", "Chess"]) {
+    assert.match(html, new RegExp(`>${label}<`));
+  }
+  for (const route of [
+    "/about/library",
+    "/about/cinema",
+    "/about/chess",
+  ]) {
+    assert.match(html, new RegExp(`href="${route}"`));
+  }
+  assert.doesNotMatch(
+    html,
+    /Professional timeline|Experience|Education|Certificates|Curiosity shaped by systems/i,
+  );
 });
 
 test("project routes are data-backed and omit unconfigured links", async () => {
