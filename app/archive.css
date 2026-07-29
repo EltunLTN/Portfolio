@@ -2276,6 +2276,597 @@
   }
 }
 
+/* IMDb owner import */
+.imdb-importer {
+  --imdb-accent: #8d2f35;
+  --imdb-border: rgba(24, 26, 29, 0.16);
+  --imdb-muted: #656a70;
+  display: grid;
+  gap: 1rem;
+  color: #17191c;
+  font-family: var(--sans);
+}
+
+[data-theme="dark"] .imdb-importer {
+  --imdb-border: rgba(255, 255, 255, 0.15);
+  --imdb-muted: #a6aaaf;
+  color: #f3efe7;
+}
+
+.imdb-stage-nav {
+  display: grid;
+  margin: 0 0 1rem;
+  padding: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+}
+
+.imdb-stage-nav li {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  min-height: 3rem;
+  border-bottom: 2px solid var(--imdb-border);
+  color: var(--imdb-muted);
+  font-size: 0.65rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.imdb-stage-nav li > span {
+  display: grid;
+  width: 1.55rem;
+  height: 1.55rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.6rem;
+  place-items: center;
+}
+
+.imdb-stage-nav li.is-current,
+.imdb-stage-nav li.is-complete {
+  border-color: var(--imdb-accent);
+  color: var(--imdb-accent);
+}
+
+.imdb-step-card {
+  min-width: 0;
+  padding: clamp(1.2rem, 3vw, 2.4rem);
+  border: 1px solid var(--imdb-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+[data-theme="dark"] .imdb-step-card {
+  background: #181b1f;
+}
+
+.imdb-import-message,
+.imdb-import-error {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-left: 3px solid #47735d;
+  background: rgba(71, 115, 93, 0.09);
+  font-size: 0.72rem;
+}
+
+.imdb-import-error {
+  border-color: #b23a44;
+  background: rgba(178, 58, 68, 0.1);
+}
+
+.imdb-drop-zone {
+  display: grid;
+  min-height: 230px;
+  padding: 2rem;
+  border: 1px dashed color-mix(in srgb, var(--imdb-accent) 60%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--imdb-accent) 4%, transparent);
+  cursor: pointer;
+  text-align: center;
+  place-items: center;
+}
+
+.imdb-drop-zone > strong {
+  margin-top: 0.65rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.imdb-drop-zone > span {
+  color: var(--imdb-muted);
+  font-size: 0.68rem;
+}
+
+.imdb-drop-zone input {
+  width: min(100%, 330px);
+  margin-top: 1rem;
+  font-size: 0.7rem;
+}
+
+.imdb-file-facts,
+.imdb-summary-grid {
+  display: grid;
+  margin: 1rem 0 0;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.imdb-file-facts > div,
+.imdb-summary-grid > div {
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid var(--imdb-border);
+  border-right: 0;
+}
+
+.imdb-file-facts > div:last-child,
+.imdb-summary-grid > div:last-child {
+  border-right: 1px solid var(--imdb-border);
+}
+
+.imdb-file-facts dt,
+.imdb-summary-grid dt {
+  color: var(--imdb-muted);
+  font-size: 0.54rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.imdb-file-facts dd,
+.imdb-summary-grid dd {
+  overflow: hidden;
+  margin: 0.3rem 0 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.imdb-option-grid,
+.imdb-import-options {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--imdb-border);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.imdb-option-grid label,
+.imdb-import-options > label:not(.imdb-check-option) {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--imdb-muted);
+  font-size: 0.6rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.imdb-option-grid select,
+.imdb-import-options select,
+.imdb-review-toolbar input,
+.imdb-review-toolbar select {
+  min-height: 2.9rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--imdb-border);
+  border-radius: var(--radius-sm);
+  background: #f7f8f9;
+  color: #17191c;
+  font: inherit;
+  text-transform: none;
+}
+
+[data-theme="dark"] .imdb-option-grid select,
+[data-theme="dark"] .imdb-import-options select,
+[data-theme="dark"] .imdb-review-toolbar input,
+[data-theme="dark"] .imdb-review-toolbar select {
+  background: #101214;
+  color: #f3efe7;
+}
+
+.imdb-import-options h3 {
+  margin: 0;
+  grid-column: 1 / -1;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+}
+
+.imdb-check-option {
+  display: flex;
+  gap: 0.7rem;
+  align-items: start;
+}
+
+.imdb-check-option input,
+.imdb-preview-table input,
+.imdb-preview-cards > article > input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  accent-color: var(--imdb-accent);
+}
+
+.imdb-check-option span {
+  display: grid;
+}
+
+.imdb-check-option strong {
+  font-size: 0.68rem;
+}
+
+.imdb-check-option small {
+  margin-top: 0.2rem;
+  color: var(--imdb-muted);
+  font-size: 0.6rem;
+}
+
+.imdb-upload-actions,
+.imdb-final-actions,
+.imdb-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.imdb-upload-actions,
+.imdb-final-actions {
+  justify-content: flex-end;
+}
+
+.imdb-upload-actions a,
+.imdb-final-actions a,
+.imdb-upload-actions button,
+.imdb-final-actions button,
+.imdb-selection-actions button,
+.imdb-primary-action {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.65rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--imdb-border);
+  border-radius: 100vmax;
+  background: transparent;
+  color: inherit;
+  font-size: 0.62rem;
+  font-weight: 750;
+}
+
+.imdb-primary-action {
+  border-color: var(--imdb-accent) !important;
+  background: var(--imdb-accent) !important;
+  color: #fff !important;
+}
+
+.imdb-primary-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.imdb-review-toolbar {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  grid-template-columns: minmax(220px, 1fr) 220px;
+}
+
+.imdb-review-toolbar label {
+  position: relative;
+}
+
+.imdb-review-toolbar label svg {
+  position: absolute;
+  top: 50%;
+  left: 0.8rem;
+  transform: translateY(-50%);
+}
+
+.imdb-review-toolbar input {
+  width: 100%;
+  padding-left: 2.4rem;
+}
+
+.imdb-preview-table-wrap {
+  overflow-x: auto;
+  margin-top: 1rem;
+  border: 1px solid var(--imdb-border);
+}
+
+.imdb-preview-table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  font-size: 0.68rem;
+}
+
+.imdb-preview-table th,
+.imdb-preview-table td {
+  padding: 0.7rem;
+  border-bottom: 1px solid var(--imdb-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.imdb-preview-table th {
+  background: #f1f2f4;
+  color: var(--imdb-muted);
+  font-size: 0.55rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+[data-theme="dark"] .imdb-preview-table th {
+  background: #101214;
+}
+
+.imdb-preview-table td > small,
+.imdb-preview-table td > code {
+  display: block;
+}
+
+.imdb-preview-table td > small {
+  margin-top: 0.25rem;
+  color: var(--imdb-muted);
+}
+
+.imdb-film-cell {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  min-width: 220px;
+}
+
+.imdb-film-cell img,
+.imdb-film-cell .archive-image-fallback {
+  width: 44px;
+  height: 65px;
+  flex: none;
+  object-fit: cover;
+}
+
+.imdb-film-cell > span {
+  display: grid;
+}
+
+.imdb-film-cell small {
+  color: var(--imdb-muted);
+}
+
+.imdb-status {
+  display: inline-flex;
+  padding: 0.28rem 0.48rem;
+  border: 1px solid currentColor;
+  border-radius: 100vmax;
+  color: #47735d;
+  font-size: 0.52rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.imdb-status--update,
+.imdb-status--already-exists { color: #8e6b26; }
+.imdb-status--unmatched,
+.imdb-status--unsupported { color: #8a5a2c; }
+.imdb-status--invalid,
+.imdb-status--error { color: #b23a44; }
+
+.imdb-preview-cards {
+  display: none;
+}
+
+.imdb-parse-issues {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--imdb-border);
+  font-size: 0.68rem;
+}
+
+.imdb-parse-issues summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.imdb-parse-issues ul {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imdb-parse-issues li {
+  display: grid;
+  gap: 0.2rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--imdb-border);
+  grid-template-columns: 5rem 1fr;
+}
+
+.imdb-parse-issues li small {
+  grid-column: 2;
+  color: var(--imdb-muted);
+}
+
+.imdb-progress-card {
+  display: grid;
+  min-height: 360px;
+  text-align: center;
+  place-items: center;
+}
+
+.imdb-progress-card h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 400;
+}
+
+.imdb-progress-card progress {
+  width: min(100%, 620px);
+  height: 0.8rem;
+  accent-color: var(--imdb-accent);
+}
+
+.imdb-progress-card > p:last-child {
+  color: var(--imdb-muted);
+  font-size: 0.7rem;
+}
+
+.imdb-result-list {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.imdb-result-list article {
+  padding: 0.9rem;
+  border: 1px solid var(--imdb-border);
+}
+
+.imdb-result-list article > * {
+  display: block;
+  margin: 0.25rem 0;
+}
+
+.imdb-result-list span,
+.imdb-result-list p {
+  color: var(--imdb-muted);
+  font-size: 0.65rem;
+}
+
+.imdb-result-list a {
+  width: fit-content;
+  color: var(--imdb-accent);
+  font-size: 0.65rem;
+  font-weight: 750;
+}
+
+.imdb-importer button:focus-visible,
+.imdb-importer a:focus-visible,
+.imdb-importer input:focus-visible,
+.imdb-importer select:focus-visible,
+.imdb-drop-zone:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--imdb-accent) 72%, white);
+  outline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  .imdb-file-facts,
+  .imdb-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .imdb-file-facts > div:nth-child(3),
+  .imdb-summary-grid > div:nth-child(3) {
+    border-right: 1px solid var(--imdb-border);
+  }
+}
+
+@media (max-width: 720px) {
+  .imdb-stage-nav li {
+    justify-content: center;
+    font-size: 0;
+  }
+
+  .imdb-stage-nav li > span {
+    font-size: 0.6rem;
+  }
+
+  .imdb-file-facts,
+  .imdb-summary-grid,
+  .imdb-option-grid,
+  .imdb-import-options,
+  .imdb-review-toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .imdb-preview-table-wrap {
+    display: none;
+  }
+
+  .imdb-preview-cards {
+    display: grid;
+    gap: 0.7rem;
+    margin-top: 1rem;
+  }
+
+  .imdb-preview-cards article {
+    display: grid;
+    gap: 0.8rem;
+    align-items: start;
+    padding: 0.9rem;
+    border: 1px solid var(--imdb-border);
+    grid-template-columns: auto 64px minmax(0, 1fr);
+  }
+
+  .imdb-preview-cards img,
+  .imdb-preview-cards .archive-image-fallback {
+    width: 64px;
+    height: 94px;
+    object-fit: cover;
+  }
+
+  .imdb-preview-cards h3 {
+    margin: 0.5rem 0 0.25rem;
+    font-size: 1rem;
+  }
+
+  .imdb-preview-cards p {
+    margin: 0;
+    color: var(--imdb-muted);
+    font-size: 0.65rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .imdb-step-card {
+    padding: 1rem;
+  }
+
+  .imdb-file-facts,
+  .imdb-summary-grid,
+  .imdb-option-grid,
+  .imdb-import-options,
+  .imdb-review-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .imdb-file-facts > div,
+  .imdb-summary-grid > div {
+    border-right: 1px solid var(--imdb-border);
+  }
+
+  .imdb-upload-actions,
+  .imdb-final-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .imdb-upload-actions > *,
+  .imdb-final-actions > * {
+    width: 100%;
+  }
+
+  .imdb-preview-cards article {
+    grid-template-columns: auto 56px minmax(0, 1fr);
+  }
+
+  .imdb-preview-cards img,
+  .imdb-preview-cards .archive-image-fallback {
+    width: 56px;
+    height: 82px;
+  }
+}
+
 @media (max-width: 960px) {
   .archive-page-header--chess .archive-metrics {
     grid-template-columns: repeat(5, 1fr);

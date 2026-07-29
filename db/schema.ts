@@ -82,6 +82,17 @@ export const films = sqliteTable(
     slug: text("slug").notNull(),
     provider: text("provider", { enum: ["tmdb", "manual"] }).notNull(),
     providerId: text("provider_id"),
+    imdbId: text("imdb_id"),
+    importSource: text("import_source", {
+      enum: [
+        "manual",
+        "tmdb-search",
+        "imdb-ratings",
+        "imdb-watchlist",
+        "imdb-checkins",
+        "imdb-list",
+      ],
+    }),
     title: text("title").notNull(),
     originalTitle: text("original_title"),
     overview: text("overview"),
@@ -116,6 +127,11 @@ export const films = sqliteTable(
     personalRating: real("personal_rating"),
     personalNote: text("personal_note"),
     watchedAt: text("watched_at"),
+    dateRated: text("date_rated"),
+    imdbRatingSnapshot: real("imdb_rating_snapshot"),
+    imdbVoteCountSnapshot: integer("imdb_vote_count_snapshot"),
+    lastImportedAt: text("last_imported_at"),
+    lastMetadataSyncAt: text("last_metadata_sync_at"),
     featured: integer("featured", { mode: "boolean" }).notNull().default(false),
     published: integer("published", { mode: "boolean" }).notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
@@ -124,6 +140,7 @@ export const films = sqliteTable(
   (table) => [
     uniqueIndex("films_slug_unique").on(table.slug),
     uniqueIndex("films_provider_unique").on(table.provider, table.providerId),
+    uniqueIndex("films_imdb_id_unique").on(table.imdbId),
     index("films_public_order").on(
       table.published,
       table.featured,

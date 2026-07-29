@@ -21,6 +21,10 @@ type TmdbSearchMovie = {
 };
 
 type TmdbSearchResponse = { results?: TmdbSearchMovie[] };
+type TmdbFindResponse = {
+  movie_results?: TmdbSearchMovie[];
+  tv_results?: Array<{ id?: number; name?: string }>;
+};
 
 type TmdbMovieDetails = TmdbSearchMovie & {
   runtime?: number | null;
@@ -144,10 +148,32 @@ function tmdbAuth(): {
 
 function addTmdbAuthentication(params: URLSearchParams): HeadersInit {
   const auth = tmdbAuth();
-  if (!process.env.TMDB_API_TOKEN?.trim() && auth.apiKey) {
+  // Prefer the v3 query key when both credentials are configured. Some edge
+  // runtimes rewrite outbound Authorization headers, while query auth is
+  // stable for TMDB's server-to-server endpoints.
+  if (auth.apiKey) {
     params.set("api_key", auth.apiKey);
+    return {};
   }
   return auth.headers;
+}
+
+async function tmdbJson<T>(
+  url: string,
+  init: RequestInit,
+  options: { cacheKey: string; ttlMs?: number },
+): Promise<T> {
+  try {
+    return await serverFetchJson<T>(url, init, options);
+  } catch (error) {
+    if (
+      error instanceof ProviderRequestError &&
+      (error.status === 429 || (error.status !== undefined && error.status >= 500))
+    ) {
+      return serverFetchJson<T>(url, init, options);
+    }
+    throw error;
+  }
 }
 
 export async function searchTmdbMovies(
@@ -160,7 +186,7 @@ export async function searchTmdbMovies(
     page: "1",
   });
   const headers = addTmdbAuthentication(params);
-  const response = await serverFetchJson<TmdbSearchResponse>(
+  const response = await tmdbJson<TmdbSearchResponse>(
     `${TMDB_API_BASE}/search/movie?${params}`,
     { headers },
     { cacheKey: `tmdb-search:${query.toLowerCase()}` },
@@ -180,7 +206,7 @@ export async function getTmdbMovieDetails(
     language: "en-US",
   });
   const headers = addTmdbAuthentication(params);
-  const response = await serverFetchJson<TmdbMovieDetails>(
+  const response = await tmdbJson<TmdbMovieDetails>(
     `${TMDB_API_BASE}/movie/${id}?${params}`,
     { headers },
     { cacheKey: `tmdb-details:${id}`, ttlMs: 30 * 60_000 },
@@ -188,4 +214,35 @@ export async function getTmdbMovieDetails(
   const normalized = normalizeTmdbDetails(response);
   if (!normalized) throw new ProviderRequestError("TMDB returned an invalid film.");
   return normalized;
+}
+
+export async function findTmdbMovieByImdbId(
+  imdbId: string,
+): Promise<
+  | { status: "matched"; result: FilmSearchResult }
+  | { status: "multiple"; results: FilmSearchResult[] }
+  | { status: "unmatched" }
+> {
+  if (!/^tt\d{7,10}$/.test(imdbId)) {
+    throw new ProviderRequestError("Invalid IMDb title ID.", 400);
+  }
+  const params = new URLSearchParams({
+    external_source: "imdb_id",
+    language: "en-US",
+  });
+  const headers = addTmdbAuthentication(params);
+  const found = await tmdbJson<TmdbFindResponse>(
+    `${TMDB_API_BASE}/find/${encodeURIComponent(imdbId)}?${params}`,
+    { headers },
+    { cacheKey: `tmdb-imdb:${imdbId}`, ttlMs: 60 * 60_000 },
+  );
+  const candidates = (found.movie_results ?? [])
+    .map(normalizeTmdbSearchResult)
+    .filter((item): item is FilmSearchResult => Boolean(item));
+  if (!candidates.length) return { status: "unmatched" };
+  if (candidates.length > 1) return { status: "multiple", results: candidates };
+  return {
+    status: "matched",
+    result: await getTmdbMovieDetails(candidates[0].providerId),
+  };
 }

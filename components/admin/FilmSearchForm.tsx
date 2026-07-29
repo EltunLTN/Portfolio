@@ -12,8 +12,8 @@ import {
   ToggleField,
 } from "./FormFields";
 
-export function FilmSearchForm() {
-  const [query, setQuery] = useState("");
+export function FilmSearchForm({ initialQuery = "" }: { initialQuery?: string }) {
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<FilmSearchResult[]>([]);
   const [selected, setSelected] = useState<FilmSearchResult | null>(null);
   const [manual, setManual] = useState(false);

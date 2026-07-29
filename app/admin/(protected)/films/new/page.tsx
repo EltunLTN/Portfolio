@@ -2,7 +2,12 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { FilmSearchForm } from "@/components/admin/FilmSearchForm";
 
-export default function NewFilmPage() {
+export default async function NewFilmPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q } = await searchParams;
   return (
     <>
       <header className="admin-page-header admin-page-header--compact">
@@ -14,7 +19,7 @@ export default function NewFilmPage() {
           <h1>Import an exact film record.</h1>
         </div>
       </header>
-      <FilmSearchForm />
+      <FilmSearchForm initialQuery={q?.slice(0, 160) ?? ""} />
     </>
   );
 }
