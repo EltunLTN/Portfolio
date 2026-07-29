@@ -1,14 +1,22 @@
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
-async function render() {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-  const { default: worker } = await import(workerUrl.href);
+const root = path.resolve(import.meta.dirname, "..");
+let workerPromise;
 
+async function getWorker() {
+  workerPromise ??= import(
+    new URL(`../dist/server/index.js?test=${process.pid}`, import.meta.url).href
+  ).then((module) => module.default);
+  return workerPromise;
+}
+
+async function render(pathname = "/") {
+  const worker = await getWorker();
   return worker.fetch(
-    new Request("http://localhost/", {
+    new Request(new URL(pathname, "http://localhost"), {
       headers: { accept: "text/html" },
     }),
     {
@@ -23,267 +31,161 @@ async function render() {
   );
 }
 
-test("server-renders the PROBABIL portfolio foundation", async () => {
-  const response = await render();
+async function source(relativePath) {
+  return readFile(path.join(root, relativePath), "utf8");
+}
+
+async function collectSourceFiles(directory) {
+  const result = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      result.push(...(await collectSourceFiles(absolute)));
+    } else if (/\.(?:ts|tsx)$/.test(entry.name)) {
+      result.push(absolute);
+    }
+  }
+  return result;
+}
+
+test("server-renders the redesigned home as a focused overview", async () => {
+  const response = await render("/");
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
   assert.match(
     html,
-    /<title>Eltun Jalilli — AI Engineer and Creative Developer<\/title>/i,
+    /<title>Eltun Jalilli — AI Engineer and Software Developer<\/title>/i,
   );
-  assert.match(html, /PROBABIL/);
-  assert.match(html, /I TURN UNCERTAINTY/);
-  assert.match(html, /INTO SYSTEMS\./);
-  assert.match(html, /INITIALISING PROBABILITY ENGINE/);
-  assert.match(html, /THE HALL OF DECISIONS/);
-  assert.match(html, /QUESTION THE OBVIOUS/);
-  assert.match(html, /DESIGN THE NEXT MOVE/);
-  assert.match(html, /CHAOS IS NOT THE OPPOSITE OF ORDER/);
-  assert.match(html, /OPERATING PRINCIPLES/);
-  assert.match(html, /ENTER THE PROJECT BOARD/);
-  assert.match(html, /THE PROJECT BOARD/);
-  assert.match(html, /CODEPROOF AI/);
-  assert.match(html, /DATARACE FEEDBACK CLASSIFIER/);
-  assert.match(html, /AUTOHUB AI/);
-  assert.match(html, /BILIKBOT/);
-  assert.match(html, /AI ASSISTANT INTEGRATION/);
-  assert.match(html, /LAB EXPERIMENTS/);
-  assert.match(html, /DECODE THE SYSTEM/);
-  assert.match(html, /THE CUBE OF CAPABILITIES/);
-  assert.match(html, /TECHNICAL SKILLS DIRECTORY/);
-  assert.match(html, /REAL PRODUCTS ARE BUILT BETWEEN DOMAINS/);
-  assert.match(html, /TECHNOLOGY EXPLAINS HOW/);
-  assert.match(html, /PHILOSOPHY ASKS WHY/);
-  assert.match(html, /id="projects"/);
-  assert.match(html, /id="skills"/);
-  assert.match(html, /COMING IN THE NEXT PHASE/);
+  assert.match(html, /I build intelligent systems/);
+  assert.match(html, /from complex ideas\./);
+  assert.match(html, /CodeProof AI/);
+  assert.match(html, /DataRace Feedback Classifier/);
+  assert.match(html, /AutoHub AI/);
+  assert.doesNotMatch(html, /BilikBot/);
+  assert.doesNotMatch(html, /The Cube of Capabilities/);
+  assert.doesNotMatch(html, /COMING IN THE NEXT PHASE/i);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
 });
 
-test("keeps the Project Board content and selection contracts explicit", async () => {
-  const [projectData, projectSection, selectionHook, detailPanel] =
-    await Promise.all([
-      readFile(new URL("../data/projects.ts", import.meta.url), "utf8"),
-      readFile(
-        new URL("../components/projects/ProjectsSection.tsx", import.meta.url),
-        "utf8",
-      ),
-      readFile(
-        new URL("../hooks/useProjectSelection.ts", import.meta.url),
-        "utf8",
-      ),
-      readFile(
-        new URL(
-          "../components/projects/ProjectDetailPanel.tsx",
-          import.meta.url,
-        ),
-        "utf8",
-      ),
-    ]);
+test("all primary routes and a project case study return meaningful HTML", async () => {
+  const expectations = [
+    ["/about", /Curiosity shaped by systems\./],
+    ["/projects", /Ideas made testable\./],
+    ["/projects/codeproof-ai", /What needed to change/],
+    ["/skills", /Capabilities work in systems\./],
+    ["/philosophy", /Technology explains how\. Purpose asks why\./],
+    ["/contact", /Let’s build something useful\./],
+  ];
 
-  for (const contract of [
-    'piece: "king"',
-    'coordinate: "E1"',
-    'piece: "queen"',
-    'coordinate: "D1"',
-    'piece: "rook"',
-    'coordinate: "A1"',
-    'piece: "bishop"',
-    'coordinate: "C1"',
-    'piece: "knight"',
-    'coordinate: "G1"',
-  ]) {
-    assert.match(projectData, new RegExp(contract));
+  for (const [pathname, pattern] of expectations) {
+    const response = await render(pathname);
+    assert.equal(response.status, 200, pathname);
+    assert.match(await response.text(), pattern, pathname);
   }
-  assert.match(projectData, /githubUrl: ""/);
-  assert.match(projectData, /liveUrl: ""/);
-  assert.match(projectSection, /ProjectsCanvas/);
-  assert.match(projectSection, /ProjectsFallback/);
-  assert.match(selectionHook, /pushState/);
-  assert.match(selectionHook, /popstate/);
-  assert.match(detailPanel, /RETURN TO BOARD/);
-  assert.match(detailPanel, /INTELLIGENCE LAYER/);
 });
 
-test("keeps the Hall of Decisions route deterministic and legal", async () => {
-  const [aboutData, aboutSection, aboutCanvas, audio] = await Promise.all([
-    readFile(new URL("../data/about.ts", import.meta.url), "utf8"),
-    readFile(
-      new URL("../components/about/AboutSection.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL("../components/about/AboutCanvas.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL("../components/audio/AudioProvider.tsx", import.meta.url),
-      "utf8",
-    ),
-  ]);
+test("project routes are data-backed and omit unconfigured links", async () => {
+  const projectData = await source("data/projects.ts");
+  const projectPage = await source("app/projects/[slug]/page.tsx");
+  const projectDetail = await source("components/projects/ProjectDetail.tsx");
 
-  for (const coordinate of ["B1", "C3", "E4", "F6", "H5"]) {
-    assert.match(aboutData, new RegExp(`coordinate: "${coordinate}"`));
-  }
-  assert.match(aboutData, /isLegalKnightMove/);
-  assert.match(aboutSection, /useSectionActivation/);
-  assert.match(aboutSection, /A symbolic chess knight moves/);
-  assert.match(aboutCanvas, /frameloop=/);
-  assert.match(audio, /playCue/);
+  assert.equal((projectData.match(/\n    slug: "/g) ?? []).length, 6);
+  assert.equal((projectData.match(/\n    featured: true/g) ?? []).length, 3);
+  assert.match(projectPage, /generateStaticParams/);
+  assert.match(projectPage, /getProjectBySlug/);
+  assert.match(projectPage, /notFound\(\)/);
+  assert.match(projectDetail, /Boolean\(link\.href\)/);
+  assert.match(projectDetail, /Architecture/);
+  assert.match(projectDetail, /Challenges/);
+  assert.match(projectDetail, /Lessons/);
+
+  const missing = await render("/projects/not-a-real-project");
+  assert.equal(missing.status, 404);
+  assert.match(await missing.text(), /This path does not resolve\./);
 });
 
-test("keeps probability, loading, and audio contracts explicit", async () => {
-  const [constants, die, loader, audio] = await Promise.all([
-    readFile(new URL("../lib/constants.ts", import.meta.url), "utf8"),
-    readFile(
-      new URL("../components/hero/ProbabilityDie.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL("../components/loading/CinematicLoader.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL("../components/audio/AudioProvider.tsx", import.meta.url),
-      "utf8",
-    ),
-  ]);
-
-  assert.match(constants, /THE UNKNOWN IS A SPACE FOR DESIGN\./);
-  assert.match(constants, /ORDER IS BUILT, NOT DISCOVERED\./);
-  assert.match(die, /front:\s*1/);
-  assert.match(die, /back:\s*6/);
-  assert.match(die, /left:\s*3/);
-  assert.match(die, /right:\s*4/);
-  assert.match(die, /top:\s*2/);
-  assert.match(die, /bottom:\s*5/);
-  assert.match(loader, /loaderSafetyTimeout/);
-  assert.match(audio, /sessionStorage/);
-});
-
-test("keeps starter preview code out of the finished site", async () => {
-  const [page, layout, packageJson] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../package.json", import.meta.url), "utf8"),
-  ]);
-
-  assert.match(page, /SiteExperience/);
-  assert.match(layout, /PROBABIL/);
-  assert.match(layout, /og-cube\.png/);
-  assert.doesNotMatch(packageJson, /react-loading-skeleton/);
-  await assert.rejects(
-    access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)),
-  );
-});
-
-test("keeps sticky narratives attached to visible, responsive stages", async () => {
-  const [styles, aboutProgress, projectsProgress] = await Promise.all([
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(
-      new URL("../hooks/useAboutProgress.ts", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL("../hooks/useProjectsProgress.ts", import.meta.url),
-      "utf8",
-    ),
-  ]);
-
-  assert.match(
-    styles,
-    /height:\s*calc\(100svh \+ var\(--about-scroll-distance\)\)/,
-  );
-  assert.match(
-    styles,
-    /height:\s*calc\(100svh \+ var\(--projects-scroll-distance\)\)/,
-  );
-  assert.doesNotMatch(
-    styles,
-    /\.about-section\s*\{[^}]*overflow:\s*clip/s,
-  );
-  assert.doesNotMatch(
-    styles,
-    /\.projects-section\s*\{[^}]*overflow:\s*clip/s,
-  );
-  assert.match(
-    styles,
-    /@media \(max-height: 800px\) and \(min-width: 901px\)/,
-  );
-  assert.match(aboutProgress, /\(min-width: 901px\)/);
-  assert.match(projectsProgress, /\(max-width: 900px\)/);
-});
-
-test("keeps the Cube of Capabilities complete, honest, and accessible", async () => {
-  const [
-    skillData,
-    skillSection,
-    skillDirectory,
-    skillCanvas,
-    skillFallback,
-    globalStyles,
-    siteExperience,
-  ] = await Promise.all([
-    readFile(new URL("../data/skills.ts", import.meta.url), "utf8"),
-    readFile(
-      new URL("../components/skills/SkillsSection.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL("../components/skills/SkillDirectory.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL("../components/skills/SkillsCanvas.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL("../components/skills/SkillsFallback.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(
-      new URL("../components/layout/SiteExperience.tsx", import.meta.url),
-      "utf8",
-    ),
-  ]);
+test("skills remain complete, searchable, honest, and HTML-first", async () => {
+  const skillData = await source("data/skills.ts");
+  const explorer = await source("components/skills/SkillsExplorer.tsx");
+  const skillPage = await source("app/skills/page.tsx");
 
   assert.equal(
-    (skillData.match(/\n {4}experienceLabel:/g) ?? []).length,
+    (skillData.match(/\n    experienceLabel:/g) ?? []).length,
     72,
   );
-  for (const face of [
-    'faceCode: "FACE // A"',
-    'faceCode: "FACE // M"',
-    'faceCode: "FACE // B"',
-    'faceCode: "FACE // F"',
-    'faceCode: "FACE // D"',
-    'faceCode: "FACE // T"',
-  ]) {
-    assert.match(skillData, new RegExp(face.replaceAll("/", "\\/")));
+  for (const face of ["A", "M", "B", "F", "D", "T"]) {
+    assert.match(skillData, new RegExp(`faceCode: "FACE // ${face}"`));
   }
-  assert.equal((skillData.match(/relatedProject: "/g) ?? []).length, 4);
   assert.doesNotMatch(
     skillData,
     /\b(?:expert|master|10\/10|95%|years? of experience)\b/i,
   );
-  assert.match(skillSection, /dynamic\(\(\) => import\("\.\/SkillsCanvas"\)/);
-  assert.match(skillSection, /role="application"/);
-  assert.match(skillSection, /aria-live="polite"/);
-  assert.match(skillSection, /RESET SYSTEM/);
-  assert.match(skillSection, /const reducedMotion = useReducedMotion\(\)/);
-  assert.match(skillSection, /event\.pointerType === "touch"/);
-  assert.match(skillSection, /webglAvailable \?/);
-  assert.match(skillDirectory, /aria-labelledby="skills-directory-title"/);
-  assert.match(skillDirectory, /Open \$\{skill\.name\} skill details/);
-  assert.match(skillCanvas, /frameloop=/);
-  assert.match(skillCanvas, /quality === "low"/);
-  assert.match(skillFallback, /skills-fallback__cube/);
-  assert.match(skillFallback, /aria-label="Cube domains"/);
-  assert.match(globalStyles, /\.skills-cube-stage \{[^}]*touch-action: pan-y/s);
-  assert.match(globalStyles, /@media \(prefers-reduced-motion: reduce\)/);
-  assert.match(siteExperience, /<SkillsSection \/>/);
-  assert.match(siteExperience, /section\.id !== "skills"/);
+  assert.match(explorer, /type="search"/);
+  assert.match(explorer, /aria-live="polite"/);
+  assert.match(explorer, /relatedProjects\.map/);
+  assert.match(explorer, /getProjectByTitle/);
+  assert.doesNotMatch(skillPage, /Canvas|WebGL|three/i);
+});
+
+test("theme, contact, and motion preferences have explicit contracts", async () => {
+  const [layout, theme, form, action, styles] = await Promise.all([
+    source("app/layout.tsx"),
+    source("components/layout/ThemeProvider.tsx"),
+    source("components/contact/ContactForm.tsx"),
+    source("app/contact/actions.ts"),
+    source("app/globals.css"),
+  ]);
+
+  assert.match(layout, /probabil-theme/);
+  assert.match(layout, /prefers-color-scheme: dark/);
+  assert.match(layout, /suppressHydrationWarning/);
+  assert.match(theme, /localStorage/);
+  assert.match(theme, /matchMedia/);
+  assert.match(form, /disabled=\{!configured \|\| pending\}/);
+  assert.match(action, /CONTACT_FORM_ENDPOINT/);
+  assert.match(action, /AbortSignal\.timeout/);
+  assert.match(action, /response\.ok/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
+
+  const contact = await render("/contact");
+  const html = await contact.text();
+  assert.match(html, /Message delivery is not configured yet/);
+  assert.match(html, /disabled=""/);
+});
+
+test("legacy scroll scenes are gone and only one supporting canvas remains", async () => {
+  const styles = await source("app/globals.css");
+  assert.doesNotMatch(
+    styles,
+    /about-scroll-distance|projects-scroll-distance|2720px|4960px|2240px/,
+  );
+  assert.doesNotMatch(styles, /height:\s*(?:300|500|650)vh/i);
+
+  const files = [
+    ...(await collectSourceFiles(path.join(root, "app"))),
+    ...(await collectSourceFiles(path.join(root, "components"))),
+  ];
+  const sources = await Promise.all(files.map((file) => readFile(file, "utf8")));
+  assert.equal(
+    sources.filter((text) => /from ["']@react-three\/fiber["']/.test(text))
+      .length,
+    1,
+  );
+  assert.equal(
+    sources.filter((text) => /<Canvas\b/.test(text)).length,
+    1,
+  );
+
+  for (const removed of [
+    "components/layout/SiteExperience.tsx",
+    "components/about/AboutCanvas.tsx",
+    "components/projects/ProjectsCanvas.tsx",
+    "components/skills/SkillsCanvas.tsx",
+    "hooks/useAboutProgress.ts",
+    "hooks/useProjectsProgress.ts",
+  ]) {
+    await assert.rejects(access(path.join(root, removed)));
+  }
 });

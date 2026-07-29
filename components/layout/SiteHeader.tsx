@@ -1,119 +1,82 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { NAVIGATION_ITEMS, FEATURE_FLAGS } from "@/lib/constants";
-import { SoundToggle } from "@/components/ui/SoundToggle";
-import { MobileMenu } from "./MobileMenu";
-import { CubeNavigation } from "./CubeNavigation";
+import Link from "next/link";
+import { Menu } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { SITE_CONFIG } from "@/data/site";
+import { MobileNavigation } from "./MobileNavigation";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState("home");
-  const menuTriggerRef = useRef<HTMLButtonElement>(null);
-
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const sections = NAVIGATION_ITEMS.map((item) =>
-      document.getElementById(item.href.slice(1)),
-    ).filter(Boolean) as HTMLElement[];
-    let frame = 0;
-    const update = () => {
-      window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() => {
-        setScrolled(window.scrollY > 24);
-        const marker = window.innerHeight * 0.35;
-        const current = sections.find((section) => {
-          const bounds = section.getBoundingClientRect();
-          return bounds.top <= marker && bounds.bottom > marker;
-        });
-        if (current) setActiveSection(current.id);
-      });
-    };
+    const update = () => setScrolled(window.scrollY > 16);
     update();
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update, { passive: true });
-    window.addEventListener("hashchange", update);
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-      window.removeEventListener("hashchange", update);
-    };
+    return () => window.removeEventListener("scroll", update);
   }, []);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setMenuOpen(false));
+    return () => window.cancelAnimationFrame(frame);
+  }, [pathname]);
 
   return (
     <>
       <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
-        <a
-          className="site-brand"
-          href="#home"
-          aria-label="PROBABIL — home"
-          data-cursor="interactive"
-        >
+        <Link className="site-brand" href="/" aria-label="PROBABIL home">
           <span className="brand-mark" aria-hidden="true">
             <i />
             <i />
           </span>
           <span>PROBABIL</span>
-          <small>AI / SYSTEMS</small>
-        </a>
-
-        {FEATURE_FLAGS.cubeNavigation ? (
-          <CubeNavigation
-            activeSection={activeSection}
-            onNavigate={(sectionId) => {
-              document.getElementById(sectionId)?.scrollIntoView();
-            }}
-          />
-        ) : (
-          <nav className="desktop-navigation" aria-label="Primary navigation">
-            {NAVIGATION_ITEMS.map((item, index) => (
-              <a
+        </Link>
+        <nav className="desktop-navigation" aria-label="Primary navigation">
+          {SITE_CONFIG.navigation.map((item) => {
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href);
+            return (
+              <Link
                 key={item.href}
                 href={item.href}
-                className={
-                  activeSection === item.href.slice(1) ? "is-active" : ""
-                }
-                aria-current={
-                  activeSection === item.href.slice(1) ? "page" : undefined
-                }
-                data-cursor="interactive"
+                aria-current={active ? "page" : undefined}
               >
-                <span>0{index + 1}</span>
                 {item.label}
-              </a>
-            ))}
-          </nav>
-        )}
-
+              </Link>
+            );
+          })}
+        </nav>
         <div className="header-actions">
-          <SoundToggle />
+          <ThemeToggle />
+          <Link className="header-contact" href="/contact">
+            Let&apos;s talk
+          </Link>
           <button
-            ref={menuTriggerRef}
+            ref={triggerRef}
             type="button"
             className="menu-trigger"
+            onClick={() => setMenuOpen(true)}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             aria-label="Open navigation"
-            onClick={() => setMenuOpen(true)}
-            data-cursor="interactive"
           >
-            <span />
-            <span />
-            <span className="menu-trigger__label">INDEX</span>
+            <Menu size={22} aria-hidden="true" />
           </button>
         </div>
       </header>
-
       <div id="mobile-navigation">
-        <MobileMenu
+        <MobileNavigation
           open={menuOpen}
-          activeSection={activeSection}
-          onClose={closeMenu}
-          triggerRef={menuTriggerRef}
+          pathname={pathname}
+          onClose={() => setMenuOpen(false)}
+          triggerRef={triggerRef}
         />
       </div>
     </>

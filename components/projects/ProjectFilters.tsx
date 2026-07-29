@@ -1,33 +1,27 @@
-import {
-  PROJECT_FILTERS,
-  type ProjectFilter,
-} from "@/data/projects";
+"use client";
 
-interface ProjectFiltersProps {
-  activeFilter: ProjectFilter;
-  onChange: (filter: ProjectFilter) => void;
-}
+import { PROJECT_FILTERS, type ProjectFilter } from "@/data/projects";
 
 export function ProjectFilters({
   activeFilter,
   onChange,
-}: ProjectFiltersProps) {
+}: {
+  activeFilter: ProjectFilter;
+  onChange: (filter: ProjectFilter) => void;
+}) {
   return (
-    <div className="project-filters" aria-label="Filter portfolio projects">
-      <span>BOARD INDEX</span>
-      <div role="group" aria-label="Project categories">
-        {PROJECT_FILTERS.map((filter) => (
-          <button
-            key={filter}
-            type="button"
-            aria-pressed={filter === activeFilter}
-            onClick={() => onChange(filter)}
-            data-cursor="position"
-          >
-            {filter}
-          </button>
-        ))}
-      </div>
+    <div className="project-filters" aria-label="Filter projects">
+      {PROJECT_FILTERS.map((filter) => (
+        <button
+          key={filter}
+          type="button"
+          className={activeFilter === filter ? "is-active" : ""}
+          aria-pressed={activeFilter === filter}
+          onClick={() => onChange(filter)}
+        >
+          {filter}
+        </button>
+      ))}
     </div>
   );
 }

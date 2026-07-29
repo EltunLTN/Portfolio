@@ -21,12 +21,12 @@ export type ProjectStatus =
   | "In Development"
   | "Completed";
 
-export type ProjectAccent = "gold" | "ivory" | "steel" | "crimson";
-
 export type Project = {
   id: string;
+  slug: string;
   title: string;
   shortTitle: string;
+  featured: boolean;
   piece: ProjectPiece;
   coordinate: string;
   category: ProjectCategory[];
@@ -43,33 +43,15 @@ export type Project = {
   lessons: string[];
   githubUrl: string;
   liveUrl: string;
-  caseStudyUrl: string;
-  boardPosition: [number, number, number];
-  cameraPosition: [number, number, number];
-  cameraTarget: [number, number, number];
-  accentMode: ProjectAccent;
 };
-
-export const PROJECTS_INTRO = {
-  label: "02 // PROJECTS",
-  title: "THE PROJECT BOARD",
-  statement: [
-    "EVERY PROJECT IS A POSITION.",
-    "EVERY DECISION CHANGES THE BOARD.",
-  ],
-  supporting:
-    "A selection of intelligent systems, machine-learning experiments and software products built to transform ideas into working solutions.",
-  secondary: [
-    "Different problems require different pieces.",
-    "The strategy changes, but the objective remains the same: build something meaningful.",
-  ],
-} as const;
 
 export const PROJECTS: Project[] = [
   {
     id: "codeproof",
-    title: "CODEPROOF AI",
-    shortTitle: "CODEPROOF",
+    slug: "codeproof-ai",
+    title: "CodeProof AI",
+    shortTitle: "CodeProof",
+    featured: true,
     piece: "king",
     coordinate: "E1",
     category: ["AI Engineering", "Machine Learning", "Full-Stack"],
@@ -126,16 +108,13 @@ export const PROJECTS: Project[] = [
     ],
     githubUrl: "",
     liveUrl: "",
-    caseStudyUrl: "",
-    boardPosition: [0.55, 0.12, 3.85],
-    cameraPosition: [2.6, 4.3, 9.2],
-    cameraTarget: [0.55, 0.8, 3.85],
-    accentMode: "gold",
   },
   {
     id: "datarace",
-    title: "DATARACE FEEDBACK CLASSIFIER",
-    shortTitle: "DATARACE",
+    slug: "datarace-feedback-classifier",
+    title: "DataRace Feedback Classifier",
+    shortTitle: "DataRace",
+    featured: true,
     piece: "queen",
     coordinate: "D1",
     category: ["Machine Learning", "Research", "AI Engineering"],
@@ -200,16 +179,13 @@ export const PROJECTS: Project[] = [
     ],
     githubUrl: "",
     liveUrl: "",
-    caseStudyUrl: "",
-    boardPosition: [-0.55, 0.12, 3.85],
-    cameraPosition: [-2.4, 4.5, 9.1],
-    cameraTarget: [-0.55, 0.9, 3.85],
-    accentMode: "ivory",
   },
   {
     id: "autohub",
-    title: "AUTOHUB AI",
-    shortTitle: "AUTOHUB",
+    slug: "autohub-ai",
+    title: "AutoHub AI",
+    shortTitle: "AutoHub",
+    featured: true,
     piece: "rook",
     coordinate: "A1",
     category: ["Full-Stack", "Machine Learning", "Backend"],
@@ -268,16 +244,13 @@ export const PROJECTS: Project[] = [
     ],
     githubUrl: "",
     liveUrl: "",
-    caseStudyUrl: "",
-    boardPosition: [-3.85, 0.12, 3.85],
-    cameraPosition: [-4.3, 4.5, 9.6],
-    cameraTarget: [-3.4, 0.7, 3.7],
-    accentMode: "steel",
   },
   {
     id: "bilikbot",
-    title: "BILIKBOT",
-    shortTitle: "BILIKBOT",
+    slug: "bilikbot",
+    title: "BilikBot",
+    shortTitle: "BilikBot",
+    featured: false,
     piece: "bishop",
     coordinate: "C1",
     category: ["AI Engineering", "Backend", "Full-Stack"],
@@ -331,16 +304,13 @@ export const PROJECTS: Project[] = [
     ],
     githubUrl: "",
     liveUrl: "",
-    caseStudyUrl: "",
-    boardPosition: [-1.65, 0.12, 3.85],
-    cameraPosition: [-1.8, 4.3, 9],
-    cameraTarget: [-1.65, 0.85, 3.85],
-    accentMode: "ivory",
   },
   {
     id: "ai-assistant",
-    title: "AI ASSISTANT INTEGRATION",
-    shortTitle: "AI ASSISTANT",
+    slug: "ai-assistant-integration",
+    title: "AI Assistant Integration",
+    shortTitle: "AI Assistant",
+    featured: false,
     piece: "knight",
     coordinate: "G1",
     category: ["AI Engineering", "Backend", "Full-Stack"],
@@ -397,16 +367,13 @@ export const PROJECTS: Project[] = [
     ],
     githubUrl: "",
     liveUrl: "",
-    caseStudyUrl: "",
-    boardPosition: [2.75, 0.12, 3.85],
-    cameraPosition: [3.6, 4.2, 9.2],
-    cameraTarget: [2.75, 0.8, 3.85],
-    accentMode: "steel",
   },
   {
     id: "lab-experiments",
-    title: "LAB EXPERIMENTS",
-    shortTitle: "LAB ARCHIVE",
+    slug: "lab-experiments",
+    title: "Lab Experiments",
+    shortTitle: "Lab Archive",
+    featured: false,
     piece: "pawn",
     coordinate: "B2 / D2 / F2",
     category: ["Experiment", "Research"],
@@ -445,52 +412,42 @@ export const PROJECTS: Project[] = [
     ],
     githubUrl: "",
     liveUrl: "",
-    caseStudyUrl: "",
-    boardPosition: [-0.55, 0.12, 2.75],
-    cameraPosition: [0, 5.2, 10],
-    cameraTarget: [-0.55, 0.5, 2.75],
-    accentMode: "crimson",
   },
 ];
 
 export const PROJECT_FILTERS = [
-  "ALL",
-  "AI ENGINEERING",
-  "MACHINE LEARNING",
-  "FULL-STACK",
-  "BACKEND",
-  "RESEARCH",
-  "EXPERIMENTS",
+  "All",
+  "AI Engineering",
+  "Machine Learning",
+  "Full-Stack",
+  "Backend",
+  "Research",
+  "Experiment",
 ] as const;
 
 export type ProjectFilter = (typeof PROJECT_FILTERS)[number];
 
-export const SKILLS_TRANSITION = {
-  label: "BEYOND THE PIECES",
-  statement: [
-    "A PROJECT SHOWS THE RESULT.",
-    "THE SYSTEM BEHIND IT REVEALS THE SKILL.",
-  ],
-  supporting:
-    "The next structure breaks each system into the tools, technologies and ideas that made it possible.",
-  action: "DECODE THE SYSTEM",
-} as const;
+export function getProjectBySlug(slug: string) {
+  return PROJECTS.find((project) => project.slug === slug);
+}
+
+export function getProjectByTitle(title: string) {
+  const normalized = title.toLowerCase();
+  return PROJECTS.find((project) => project.title.toLowerCase() === normalized);
+}
 
 export function projectMatchesFilter(
   project: Project,
   filter: ProjectFilter,
 ) {
-  if (filter === "ALL") return true;
-  const categoryByFilter: Record<
-    Exclude<ProjectFilter, "ALL">,
-    ProjectCategory
-  > = {
-    "AI ENGINEERING": "AI Engineering",
-    "MACHINE LEARNING": "Machine Learning",
-    "FULL-STACK": "Full-Stack",
-    BACKEND: "Backend",
-    RESEARCH: "Research",
-    EXPERIMENTS: "Experiment",
+  return filter === "All" || project.category.includes(filter);
+}
+
+export function getAdjacentProjects(slug: string) {
+  const index = PROJECTS.findIndex((project) => project.slug === slug);
+  if (index < 0) return { previous: null, next: null };
+  return {
+    previous: PROJECTS[(index - 1 + PROJECTS.length) % PROJECTS.length],
+    next: PROJECTS[(index + 1) % PROJECTS.length],
   };
-  return project.category.includes(categoryByFilter[filter]);
 }
