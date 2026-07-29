@@ -12,6 +12,7 @@ import { PLACEHOLDER_SECTIONS } from "@/lib/constants";
 import { AudioProvider } from "@/components/audio/AudioProvider";
 import { AboutSection } from "@/components/about/AboutSection";
 import { ProjectsSection } from "@/components/projects/ProjectsSection";
+import { SkillsSection } from "@/components/skills/SkillsSection";
 
 export function SiteExperience() {
   const [ready, setReady] = useState(false);
@@ -40,10 +41,13 @@ export function SiteExperience() {
             <HeroSection ready={ready} />
             <AboutSection />
             <ProjectsSection />
+            <SkillsSection />
             <div className="future-sections">
               {PLACEHOLDER_SECTIONS.filter(
                 (section) =>
-                  section.id !== "about" && section.id !== "projects",
+                  section.id !== "about" &&
+                  section.id !== "projects" &&
+                  section.id !== "skills",
               ).map((section) => (
                 <section
                   id={section.id}

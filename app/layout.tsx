@@ -33,10 +33,10 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/og-board.jpg",
-        width: 1731,
-        height: 909,
-        alt: "PROBABIL — The Project Board",
+        url: "/og-cube.png",
+        width: 1656,
+        height: 936,
+        alt: "PROBABIL — The Cube of Capabilities",
       },
     ],
   },
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    images: ["/og-board.jpg"],
+    images: ["/og-cube.png"],
   },
   robots: {
     index: true,

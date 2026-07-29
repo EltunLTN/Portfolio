@@ -51,7 +51,13 @@ test("server-renders the PROBABIL portfolio foundation", async () => {
   assert.match(html, /AI ASSISTANT INTEGRATION/);
   assert.match(html, /LAB EXPERIMENTS/);
   assert.match(html, /DECODE THE SYSTEM/);
+  assert.match(html, /THE CUBE OF CAPABILITIES/);
+  assert.match(html, /TECHNICAL SKILLS DIRECTORY/);
+  assert.match(html, /REAL PRODUCTS ARE BUILT BETWEEN DOMAINS/);
+  assert.match(html, /TECHNOLOGY EXPLAINS HOW/);
+  assert.match(html, /PHILOSOPHY ASKS WHY/);
   assert.match(html, /id="projects"/);
+  assert.match(html, /id="skills"/);
   assert.match(html, /COMING IN THE NEXT PHASE/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
 });
@@ -166,7 +172,7 @@ test("keeps starter preview code out of the finished site", async () => {
 
   assert.match(page, /SiteExperience/);
   assert.match(layout, /PROBABIL/);
-  assert.match(layout, /og-board\.jpg/);
+  assert.match(layout, /og-cube\.png/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(
     access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)),
@@ -208,4 +214,76 @@ test("keeps sticky narratives attached to visible, responsive stages", async () 
   );
   assert.match(aboutProgress, /\(min-width: 901px\)/);
   assert.match(projectsProgress, /\(max-width: 900px\)/);
+});
+
+test("keeps the Cube of Capabilities complete, honest, and accessible", async () => {
+  const [
+    skillData,
+    skillSection,
+    skillDirectory,
+    skillCanvas,
+    skillFallback,
+    globalStyles,
+    siteExperience,
+  ] = await Promise.all([
+    readFile(new URL("../data/skills.ts", import.meta.url), "utf8"),
+    readFile(
+      new URL("../components/skills/SkillsSection.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/skills/SkillDirectory.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/skills/SkillsCanvas.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/skills/SkillsFallback.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+    readFile(
+      new URL("../components/layout/SiteExperience.tsx", import.meta.url),
+      "utf8",
+    ),
+  ]);
+
+  assert.equal(
+    (skillData.match(/\n {4}experienceLabel:/g) ?? []).length,
+    72,
+  );
+  for (const face of [
+    'faceCode: "FACE // A"',
+    'faceCode: "FACE // M"',
+    'faceCode: "FACE // B"',
+    'faceCode: "FACE // F"',
+    'faceCode: "FACE // D"',
+    'faceCode: "FACE // T"',
+  ]) {
+    assert.match(skillData, new RegExp(face.replaceAll("/", "\\/")));
+  }
+  assert.equal((skillData.match(/relatedProject: "/g) ?? []).length, 4);
+  assert.doesNotMatch(
+    skillData,
+    /\b(?:expert|master|10\/10|95%|years? of experience)\b/i,
+  );
+  assert.match(skillSection, /dynamic\(\(\) => import\("\.\/SkillsCanvas"\)/);
+  assert.match(skillSection, /role="application"/);
+  assert.match(skillSection, /aria-live="polite"/);
+  assert.match(skillSection, /RESET SYSTEM/);
+  assert.match(skillSection, /const reducedMotion = useReducedMotion\(\)/);
+  assert.match(skillSection, /event\.pointerType === "touch"/);
+  assert.match(skillSection, /webglAvailable \?/);
+  assert.match(skillDirectory, /aria-labelledby="skills-directory-title"/);
+  assert.match(skillDirectory, /Open \$\{skill\.name\} skill details/);
+  assert.match(skillCanvas, /frameloop=/);
+  assert.match(skillCanvas, /quality === "low"/);
+  assert.match(skillFallback, /skills-fallback__cube/);
+  assert.match(skillFallback, /aria-label="Cube domains"/);
+  assert.match(globalStyles, /\.skills-cube-stage \{[^}]*touch-action: pan-y/s);
+  assert.match(globalStyles, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(siteExperience, /<SkillsSection \/>/);
+  assert.match(siteExperience, /section\.id !== "skills"/);
 });

@@ -67,6 +67,11 @@ export const SOUND_ASSETS = {
   projectSelect: null as string | null,
   projectClose: null as string | null,
   skillsTransition: null as string | null,
+  cubeRotate: null as string | null,
+  cubeFocus: null as string | null,
+  skillSelect: null as string | null,
+  cubeReset: null as string | null,
+  philosophyTransition: null as string | null,
 } as const;
 
 export const QUALITY_SETTINGS = {
