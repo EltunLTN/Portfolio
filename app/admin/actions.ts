@@ -434,6 +434,7 @@ export async function createChessGame(formData: FormData) {
     platformValue === "other"
       ? platformValue
       : null;
+  const published = booleanValue(formData, "published");
 
   await getDb().insert(chessGames).values({
     id,
@@ -465,23 +466,32 @@ export async function createChessGame(formData: FormData) {
     personalTitle,
     personalNote: stringValue(formData, "personalNote"),
     featured: booleanValue(formData, "featured"),
-    published: booleanValue(formData, "published"),
+    published,
+    publishedAt: published ? now : null,
     createdAt: now,
     updatedAt: now,
   });
   revalidatePath("/about");
   revalidatePath("/about/chess");
+  revalidatePath(`/about/chess/${slug}`);
   redirect(`/admin/chess/${id}/edit?saved=1`);
 }
 
 export async function updateChessGame(id: string, formData: FormData) {
   await requireOwnerMutation();
+  const [existing] = await getDb()
+    .select({ slug: chessGames.slug })
+    .from(chessGames)
+    .where(eq(chessGames.id, id))
+    .limit(1);
+  if (!existing) throw new Error("Game not found.");
   const ownerColourValue = stringValue(formData, "ownerColour");
   const platformValue = stringValue(formData, "platform");
+  const nextSlug = slugify(requiredString(formData, "slug"));
   await getDb()
     .update(chessGames)
     .set({
-      slug: slugify(requiredString(formData, "slug")),
+      slug: nextSlug,
       title: requiredString(formData, "title"),
       ownerColour:
         ownerColourValue === "white" || ownerColourValue === "black"
@@ -500,36 +510,64 @@ export async function updateChessGame(id: string, formData: FormData) {
       personalTitle: stringValue(formData, "personalTitle"),
       personalNote: stringValue(formData, "personalNote"),
       featured: booleanValue(formData, "featured"),
-      published: booleanValue(formData, "published"),
       sortOrder: integerValue(formData, "sortOrder") ?? 0,
       updatedAt: new Date().toISOString(),
     })
     .where(eq(chessGames.id, id));
   revalidatePath("/about");
   revalidatePath("/about/chess");
+  revalidatePath(`/about/chess/${existing.slug}`);
+  revalidatePath(`/about/chess/${nextSlug}`);
+  revalidatePath(`/admin/chess/${id}/preview`);
   redirect(`/admin/chess/${id}/edit?saved=1`);
 }
 
 export async function deleteChessGame(formData: FormData) {
   await requireOwnerMutation();
   const id = requiredString(formData, "id");
+  const [existing] = await getDb()
+    .select({ slug: chessGames.slug })
+    .from(chessGames)
+    .where(eq(chessGames.id, id))
+    .limit(1);
   await getDb().delete(chessMoves).where(eq(chessMoves.gameId, id));
   await getDb().delete(chessGames).where(eq(chessGames.id, id));
+  revalidatePath("/admin/chess");
   revalidatePath("/about");
   revalidatePath("/about/chess");
+  if (existing) revalidatePath(`/about/chess/${existing.slug}`);
 }
 
 export async function setChessPublished(formData: FormData) {
   await requireOwnerMutation();
   const id = requiredString(formData, "id");
   const published = stringValue(formData, "published") === "true";
+  const [existing] = await getDb()
+    .select({
+      slug: chessGames.slug,
+      pgn: chessGames.pgn,
+      publishedAt: chessGames.publishedAt,
+    })
+    .from(chessGames)
+    .where(eq(chessGames.id, id))
+    .limit(1);
+  if (!existing) throw new Error("Game not found.");
+  if (published) parsePgn(existing.pgn);
+  const now = new Date().toISOString();
   await getDb()
     .update(chessGames)
-    .set({ published, updatedAt: new Date().toISOString() })
+    .set({
+      published,
+      publishedAt: published ? existing.publishedAt ?? now : null,
+      updatedAt: now,
+    })
     .where(eq(chessGames.id, id));
   revalidatePath("/admin/chess");
+  revalidatePath(`/admin/chess/${id}/edit`);
+  revalidatePath(`/admin/chess/${id}/preview`);
   revalidatePath("/about");
   revalidatePath("/about/chess");
+  revalidatePath(`/about/chess/${existing.slug}`);
 }
 
 function toOptionalInteger(value: string | undefined): number | null {

@@ -1,22 +1,62 @@
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { ANALYSIS_PRESETS } from "@/config/chess-analysis";
 import { getDb } from "@/db";
 import { chessGames, chessMoves } from "@/db/schema";
 import type {
   AnalysisPreset,
   ChessMoveClassification,
-  StoredMoveInput,
 } from "@/lib/archive/types";
 import { ownerApiGuard } from "@/lib/auth/owner";
 import {
   calculateEngineAccuracy,
   classificationSummary,
-  isKnownClassification,
 } from "@/lib/chess/accuracy";
+import {
+  chunkAnalysisMoves,
+  validateAnalysisSubmission,
+} from "@/lib/chess/analysis-payload";
+import { parsePgn } from "@/lib/chess/pgn-parser";
 
 export const dynamic = "force-dynamic";
 
 const PRESETS = new Set<AnalysisPreset>(["quick", "standard", "deep"]);
+
+type ApiErrorCode =
+  | "INVALID_JSON"
+  | "INVALID_ANALYSIS_STATUS"
+  | "INVALID_ANALYSIS_PAYLOAD"
+  | "GAME_NOT_FOUND"
+  | "PGN_PARSE_FAILED"
+  | "ANALYSIS_STATUS_WRITE_FAILED"
+  | "ANALYSIS_PERSISTENCE_FAILED"
+  | "ANALYSIS_COUNT_MISMATCH";
+
+function errorResponse(
+  status: number,
+  code: ApiErrorCode,
+  message: string,
+) {
+  return Response.json({ ok: false, code, message }, { status });
+}
+
+async function readJson(request: Request): Promise<
+  | { ok: true; value: unknown }
+  | { ok: false; response: Response }
+> {
+  try {
+    return { ok: true, value: await request.json() };
+  } catch {
+    return {
+      ok: false,
+      response: errorResponse(
+        400,
+        "INVALID_JSON",
+        "The request body must be valid JSON.",
+      ),
+    };
+  }
+}
 
 function asPreset(value: unknown): AnalysisPreset {
   return typeof value === "string" && PRESETS.has(value as AnalysisPreset)
@@ -24,24 +64,13 @@ function asPreset(value: unknown): AnalysisPreset {
     : "standard";
 }
 
-function validMove(
-  value: unknown,
-  expectedPly: number,
-): value is StoredMoveInput {
-  if (!value || typeof value !== "object") return false;
-  const move = value as Record<string, unknown>;
-  return (
-    move.ply === expectedPly &&
-    typeof move.moveNumber === "number" &&
-    (move.colour === "white" || move.colour === "black") &&
-    typeof move.san === "string" &&
-    typeof move.lan === "string" &&
-    typeof move.uci === "string" &&
-    typeof move.fenBefore === "string" &&
-    typeof move.fenAfter === "string" &&
-    typeof move.classification === "string" &&
-    isKnownClassification(move.classification)
-  );
+function revalidateChessGame(id: string, slug: string) {
+  revalidatePath("/admin/chess");
+  revalidatePath(`/admin/chess/${id}/edit`);
+  revalidatePath(`/admin/chess/${id}/preview`);
+  revalidatePath("/about");
+  revalidatePath("/about/chess");
+  revalidatePath(`/about/chess/${slug}`);
 }
 
 export async function PATCH(
@@ -50,13 +79,13 @@ export async function PATCH(
 ) {
   const unauthorized = await ownerApiGuard();
   if (unauthorized) return unauthorized;
-  const { id } = await params;
-  const payload = (await request.json()) as {
-    status?: string;
-    preset?: string;
-    progress?: number;
-    error?: string;
-  };
+
+  const body = await readJson(request);
+  if (!body.ok) return body.response;
+  const payload =
+    body.value && typeof body.value === "object"
+      ? (body.value as Record<string, unknown>)
+      : {};
   const status =
     payload.status === "analysing" ||
     payload.status === "failed" ||
@@ -64,25 +93,77 @@ export async function PATCH(
       ? payload.status
       : null;
   if (!status) {
-    return Response.json({ error: "Invalid analysis status." }, { status: 400 });
+    return errorResponse(
+      400,
+      "INVALID_ANALYSIS_STATUS",
+      "The requested analysis status is invalid.",
+    );
   }
+
+  const { id } = await params;
   const preset = asPreset(payload.preset);
-  await getDb()
-    .update(chessGames)
-    .set({
+  const now = new Date().toISOString();
+  const errorCode =
+    status === "failed" && typeof payload.errorCode === "string"
+      ? payload.errorCode.slice(0, 80)
+      : null;
+  const errorMessage =
+    status === "failed" && typeof payload.error === "string"
+      ? payload.error.slice(0, 500)
+      : status === "failed"
+        ? "Analysis failed."
+        : null;
+
+  try {
+    const db = getDb();
+    const [game] = await db
+      .select({ id: chessGames.id, slug: chessGames.slug })
+      .from(chessGames)
+      .where(eq(chessGames.id, id))
+      .limit(1);
+    if (!game) {
+      return errorResponse(404, "GAME_NOT_FOUND", "Game not found.");
+    }
+
+    await db
+      .update(chessGames)
+      .set({
+        analysisStatus: status,
+        analysisProgress:
+          status === "analysing"
+            ? 0
+            : Math.max(
+                0,
+                Math.min(
+                  100,
+                  Math.round(
+                    typeof payload.progress === "number"
+                      ? payload.progress
+                      : 0,
+                  ),
+                ),
+              ),
+        analysisPreset: preset,
+        analysisDepth: ANALYSIS_PRESETS[preset].depth,
+        analysisErrorCode: errorCode,
+        analysisError: errorMessage,
+        updatedAt: now,
+      })
+      .where(eq(chessGames.id, id));
+    revalidateChessGame(id, game.slug);
+    return Response.json({
+      ok: true,
+      gameId: id,
       analysisStatus: status,
-      analysisProgress: Math.max(
-        0,
-        Math.min(100, Math.round(payload.progress ?? 0)),
-      ),
-      analysisPreset: preset,
-      analysisDepth: ANALYSIS_PRESETS[preset].depth,
-      analysisError:
-        status === "failed" ? payload.error?.slice(0, 500) || "Analysis failed." : null,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(chessGames.id, id));
-  return Response.json({ ok: true });
+      analysisProgress: status === "analysing" ? 0 : 0,
+    });
+  } catch {
+    return errorResponse(
+      500,
+      "ANALYSIS_STATUS_WRITE_FAILED",
+      "The analysis status could not be saved.",
+    );
+  }
 }
 
 export async function POST(
@@ -91,44 +172,40 @@ export async function POST(
 ) {
   const unauthorized = await ownerApiGuard();
   if (unauthorized) return unauthorized;
-  const { id } = await params;
-  const payload = (await request.json()) as {
-    preset?: string;
-    moves?: unknown[];
-  };
-  const preset = asPreset(payload.preset);
-  const rawMoves = payload.moves ?? [];
-  if (
-    !rawMoves.length ||
-    rawMoves.length > 600 ||
-    !rawMoves.every((move, index) => validMove(move, index + 1))
-  ) {
-    return Response.json(
-      { error: "The analysis payload is invalid or incomplete." },
-      { status: 400 },
-    );
-  }
 
-  const moves = rawMoves as StoredMoveInput[];
+  const body = await readJson(request);
+  if (!body.ok) return body.response;
+  const { id } = await params;
   const db = getDb();
   const [game] = await db
-    .select({ id: chessGames.id })
+    .select({
+      id: chessGames.id,
+      slug: chessGames.slug,
+      pgn: chessGames.pgn,
+    })
     .from(chessGames)
     .where(eq(chessGames.id, id))
     .limit(1);
-  if (!game) return Response.json({ error: "Game not found." }, { status: 404 });
-
-  await db.delete(chessMoves).where(eq(chessMoves.gameId, id));
-  for (let offset = 0; offset < moves.length; offset += 20) {
-    const chunk = moves.slice(offset, offset + 20).map((move) => ({
-      ...move,
-      id: crypto.randomUUID(),
-      gameId: id,
-      createdAt: new Date().toISOString(),
-    }));
-    await db.insert(chessMoves).values(chunk);
+  if (!game) {
+    return errorResponse(404, "GAME_NOT_FOUND", "Game not found.");
   }
 
+  let parsedGame;
+  try {
+    parsedGame = parsePgn(game.pgn);
+  } catch {
+    return errorResponse(
+      422,
+      "PGN_PARSE_FAILED",
+      "The stored PGN is no longer valid.",
+    );
+  }
+  const validation = validateAnalysisSubmission(body.value, id, parsedGame);
+  if (!validation.ok) {
+    return errorResponse(400, validation.code, validation.message);
+  }
+
+  const { moves, preset, engineName, engineVersion } = validation.data;
   const accuracyInput = moves.map((move) => ({
     colour: move.colour,
     classification: move.classification as ChessMoveClassification,
@@ -136,31 +213,104 @@ export async function POST(
   }));
   const whiteSummary = classificationSummary(accuracyInput, "white");
   const blackSummary = classificationSummary(accuracyInput, "black");
-  await db
+  const accuracyWhite = calculateEngineAccuracy(accuracyInput, "white");
+  const accuracyBlack = calculateEngineAccuracy(accuracyInput, "black");
+  const now = new Date().toISOString();
+  const moveInsertQueries = chunkAnalysisMoves(moves).map((chunk) =>
+    db.insert(chessMoves).values(
+      chunk.map((move) => ({
+        ...move,
+        id: crypto.randomUUID(),
+        gameId: id,
+        createdAt: now,
+      })),
+    ),
+  );
+  const completionQuery = db
     .update(chessGames)
     .set({
       analysisStatus: "completed",
       analysisProgress: 100,
+      analysisErrorCode: null,
       analysisError: null,
-      engineName: "Stockfish",
-      engineVersion: "18 lite single-threaded WASM",
+      engineName,
+      engineVersion,
       analysisDepth: ANALYSIS_PRESETS[preset].depth,
       analysisPreset: preset,
-      analysedAt: new Date().toISOString(),
-      accuracyWhite: calculateEngineAccuracy(accuracyInput, "white"),
-      accuracyBlack: calculateEngineAccuracy(accuracyInput, "black"),
+      analysedAt: now,
+      accuracyWhite,
+      accuracyBlack,
       whiteSummary,
       blackSummary,
       brilliantCount: whiteSummary.brilliant + blackSummary.brilliant,
       blunderCount: whiteSummary.blunder + blackSummary.blunder,
-      updatedAt: new Date().toISOString(),
+      updatedAt: now,
     })
     .where(eq(chessGames.id, id));
 
-  return Response.json({
-    ok: true,
-    moveCount: moves.length,
-    whiteSummary,
-    blackSummary,
-  });
+  try {
+    // D1 executes a batch transactionally. Keeping each insert to three rows
+    // also stays safely under D1's per-statement bind-variable limit.
+    await db.batch([
+      db.delete(chessMoves).where(eq(chessMoves.gameId, id)),
+      ...moveInsertQueries,
+      completionQuery,
+    ]);
+
+    const [saved] = await db
+      .select({ value: count() })
+      .from(chessMoves)
+      .where(eq(chessMoves.gameId, id));
+    const movesSaved = Number(saved?.value ?? 0);
+    if (movesSaved !== moves.length) {
+      await db
+        .update(chessGames)
+        .set({
+          analysisStatus: "failed",
+          analysisProgress: 0,
+          analysisErrorCode: "ANALYSIS_COUNT_MISMATCH",
+          analysisError:
+            "The saved move count did not match the completed analysis.",
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(chessGames.id, id));
+      return errorResponse(
+        500,
+        "ANALYSIS_COUNT_MISMATCH",
+        "The saved move count did not match the completed analysis.",
+      );
+    }
+
+    revalidateChessGame(id, game.slug);
+    return Response.json({
+      ok: true,
+      gameId: id,
+      slug: game.slug,
+      analysisStatus: "completed",
+      analysisProgress: 100,
+      movesAnalysed: moves.length,
+      movesSaved,
+      accuracyWhite,
+      accuracyBlack,
+    });
+  } catch {
+    await db
+      .update(chessGames)
+      .set({
+        analysisStatus: "failed",
+        analysisProgress: 0,
+        analysisErrorCode: "ANALYSIS_PERSISTENCE_FAILED",
+        analysisError:
+          "The engine finished, but the analysed moves could not be saved.",
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(chessGames.id, id))
+      .catch(() => undefined);
+    revalidateChessGame(id, game.slug);
+    return errorResponse(
+      500,
+      "ANALYSIS_PERSISTENCE_FAILED",
+      "The engine finished, but the analysed moves could not be saved. Retry saving the completed results.",
+    );
+  }
 }

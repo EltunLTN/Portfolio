@@ -32,7 +32,7 @@ export function SiteFooter() {
             ))}
           </div>
         ) : null}
-        <small>© {new Date().getFullYear()} Eltun Jalilli</small>
+        <small>© {new Date().getFullYear()} PROBABIL</small>
       </PageContainer>
     </footer>
   );

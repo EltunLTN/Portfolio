@@ -7,12 +7,67 @@ import type { Group } from "three";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/components/layout/ThemeProvider";
 
-const FRONT_PIPS: [number, number, number][] = [
-  [-0.34, 0.34, 0.79],
-  [0.34, 0.34, 0.79],
-  [0, 0, 0.79],
-  [-0.34, -0.34, 0.79],
-  [0.34, -0.34, 0.79],
+type Pip = {
+  position: [number, number, number];
+  rotation: [number, number, number];
+};
+
+const FACE_PIPS: Pip[] = [
+  // Front: five
+  ...[
+    [-0.34, 0.34, 0.81],
+    [0.34, 0.34, 0.81],
+    [0, 0, 0.81],
+    [-0.34, -0.34, 0.81],
+    [0.34, -0.34, 0.81],
+  ].map((position) => ({
+    position: position as Pip["position"],
+    rotation: [Math.PI / 2, 0, 0] as Pip["rotation"],
+  })),
+  // Back: two
+  ...[
+    [-0.3, 0.3, -0.81],
+    [0.3, -0.3, -0.81],
+  ].map((position) => ({
+    position: position as Pip["position"],
+    rotation: [Math.PI / 2, 0, 0] as Pip["rotation"],
+  })),
+  // Right: three
+  ...[
+    [0.81, 0.32, -0.32],
+    [0.81, 0, 0],
+    [0.81, -0.32, 0.32],
+  ].map((position) => ({
+    position: position as Pip["position"],
+    rotation: [0, 0, Math.PI / 2] as Pip["rotation"],
+  })),
+  // Left: four
+  ...[
+    [-0.81, 0.32, -0.32],
+    [-0.81, 0.32, 0.32],
+    [-0.81, -0.32, -0.32],
+    [-0.81, -0.32, 0.32],
+  ].map((position) => ({
+    position: position as Pip["position"],
+    rotation: [0, 0, Math.PI / 2] as Pip["rotation"],
+  })),
+  // Top: one
+  {
+    position: [0, 0.81, 0],
+    rotation: [0, 0, 0],
+  },
+  // Bottom: six
+  ...[
+    [-0.32, -0.81, -0.36],
+    [-0.32, -0.81, 0],
+    [-0.32, -0.81, 0.36],
+    [0.32, -0.81, -0.36],
+    [0.32, -0.81, 0],
+    [0.32, -0.81, 0.36],
+  ].map((position) => ({
+    position: position as Pip["position"],
+    rotation: [0, 0, 0] as Pip["rotation"],
+  })),
 ];
 
 function Die({ light }: { light: boolean }) {
@@ -39,11 +94,11 @@ function Die({ light }: { light: boolean }) {
         />
         <Edges color={light ? "#5b4a31" : "#d0b275"} opacity={0.5} transparent />
       </RoundedBox>
-      {FRONT_PIPS.map((position) => (
+      {FACE_PIPS.map(({ position, rotation }, index) => (
         <mesh
-          key={position.join("-")}
+          key={`${index}-${position.join("-")}`}
           position={position}
-          rotation={[Math.PI / 2, 0, 0]}
+          rotation={rotation}
         >
           <cylinderGeometry args={[0.09, 0.09, 0.028, 20]} />
           <meshStandardMaterial

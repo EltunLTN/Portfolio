@@ -37,5 +37,17 @@ export async function requireOwnerMutation(): Promise<ChatGPTUser> {
 export async function ownerApiGuard(): Promise<Response | null> {
   const result = await getOwnerAuthorization();
   if (result.ok) return null;
-  return Response.json({ error: result.reason }, { status: result.status });
+  return Response.json(
+    {
+      ok: false,
+      code:
+        result.status === 401
+          ? "UNAUTHENTICATED"
+          : result.status === 403
+            ? "OWNER_ACCESS_DENIED"
+            : "OWNER_CONFIGURATION_ERROR",
+      message: result.reason,
+    },
+    { status: result.status },
+  );
 }

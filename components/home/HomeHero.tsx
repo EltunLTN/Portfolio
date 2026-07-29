@@ -15,10 +15,10 @@ export function HomeHero() {
       <PageContainer className="home-hero__grid">
         <div className="home-hero__content">
           <p className="eyebrow">AI Engineer // Software Developer</p>
-          <h1 id="home-title">Eltun Jalilli</h1>
-          <p className="home-hero__alias">PROBABIL</p>
+          <h1 id="home-title">PROBABIL</h1>
+          <p className="home-hero__alias">AI // SYSTEMS // SOFTWARE</p>
           <p className="home-hero__statement">
-            I build intelligent systems
+            I build intelligent systems{" "}
             <br />
             from complex ideas.
           </p>

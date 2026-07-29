@@ -38,7 +38,12 @@ export async function getPublicChessGames(): Promise<ChessGameRecord[]> {
   return getDb()
     .select()
     .from(chessGames)
-    .where(eq(chessGames.published, true))
+    .where(
+      sql`exists (
+        select 1 from public_chess_games as public_game
+        where public_game.id = ${chessGames.id}
+      )`,
+    )
     .orderBy(
       desc(chessGames.featured),
       asc(chessGames.sortOrder),
@@ -75,7 +80,15 @@ export async function getPublishedGameBySlug(
   const [game] = await getDb()
     .select()
     .from(chessGames)
-    .where(and(eq(chessGames.slug, slug), eq(chessGames.published, true)))
+    .where(
+      and(
+        eq(chessGames.slug, slug),
+        sql`exists (
+          select 1 from public_chess_games as public_game
+          where public_game.id = ${chessGames.id}
+        )`,
+      ),
+    )
     .limit(1);
   if (!game) return null;
 
@@ -84,7 +97,15 @@ export async function getPublishedGameBySlug(
       ? await getDb()
           .select()
           .from(chessMoves)
-          .where(eq(chessMoves.gameId, game.id))
+          .where(
+            and(
+              eq(chessMoves.gameId, game.id),
+              sql`exists (
+                select 1 from public_chess_moves as public_move
+                where public_move.id = ${chessMoves.id}
+              )`,
+            ),
+          )
           .orderBy(asc(chessMoves.ply))
       : [];
 
@@ -105,7 +126,12 @@ export async function getPublishedCounts() {
     db
       .select({ value: sql<number>`count(*)` })
       .from(chessGames)
-      .where(eq(chessGames.published, true)),
+      .where(
+        sql`exists (
+          select 1 from public_chess_games as public_game
+          where public_game.id = ${chessGames.id}
+        )`,
+      ),
   ]);
   return {
     books: Number(bookCount?.value ?? 0),

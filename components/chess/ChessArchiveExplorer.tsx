@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ChessGameRecord } from "@/lib/archive/types";
 
-type SortValue = "date" | "score";
+type SortValue = "newest" | "oldest" | "score";
 
 export function ChessArchiveExplorer({
   games,
@@ -18,7 +18,8 @@ export function ChessArchiveExplorer({
   const [colour, setColour] = useState("all");
   const [opening, setOpening] = useState("all");
   const [moment, setMoment] = useState("all");
-  const [sort, setSort] = useState<SortValue>("date");
+  const [analysis, setAnalysis] = useState("all");
+  const [sort, setSort] = useState<SortValue>("newest");
   const openings = useMemo(
     () =>
       [...new Set(games.map((game) => game.opening).filter(Boolean) as string[])]
@@ -38,6 +39,11 @@ export function ChessArchiveExplorer({
           (platform === "all" || game.platform === platform) &&
           (colour === "all" || game.ownerColour === colour) &&
           (opening === "all" || game.opening === opening) &&
+          (analysis === "all" ||
+            (analysis === "completed" &&
+              game.analysisStatus === "completed") ||
+            (analysis === "unavailable" &&
+              game.analysisStatus !== "completed")) &&
           (moment === "all" ||
             (moment === "brilliant" && game.brilliantCount > 0) ||
             (moment === "blunder" && game.blunderCount > 0)),
@@ -50,11 +56,22 @@ export function ChessArchiveExplorer({
             b.ownerColour === "black" ? b.accuracyBlack : b.accuracyWhite;
           return (bScore ?? -1) - (aScore ?? -1);
         }
-        return (b.gameDate ?? b.createdAt).localeCompare(
+        const comparison = (b.gameDate ?? b.createdAt).localeCompare(
           a.gameDate ?? a.createdAt,
         );
+        return sort === "oldest" ? -comparison : comparison;
       });
-  }, [colour, games, moment, opening, platform, query, result, sort]);
+  }, [
+    analysis,
+    colour,
+    games,
+    moment,
+    opening,
+    platform,
+    query,
+    result,
+    sort,
+  ]);
 
   return (
     <>
@@ -95,6 +112,11 @@ export function ChessArchiveExplorer({
             </option>
           ))}
         </Filter>
+        <Filter label="Analysis" value={analysis} onChange={setAnalysis}>
+          <option value="all">Any status</option>
+          <option value="completed">Saved analysis</option>
+          <option value="unavailable">PGN only</option>
+        </Filter>
         <Filter label="Critical moment" value={moment} onChange={setMoment}>
           <option value="all">Any game</option>
           <option value="brilliant">Contains brilliant</option>
@@ -105,10 +127,14 @@ export function ChessArchiveExplorer({
           value={sort}
           onChange={(value) => setSort(value as SortValue)}
         >
-          <option value="date">Game date</option>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
           <option value="score">Engine accuracy</option>
         </Filter>
       </div>
+      <p className="chess-filter-count" aria-live="polite">
+        {filtered.length} {filtered.length === 1 ? "game" : "games"}
+      </p>
       {filtered.length ? (
         <div className="chess-game-grid">
           {filtered.map((game) => (
@@ -117,7 +143,7 @@ export function ChessArchiveExplorer({
         </div>
       ) : (
         <div className="archive-empty archive-empty--chess">
-          <h2>No games match this position.</h2>
+          <h2>No games match these filters.</h2>
           <p>Adjust the filters to see another part of the archive.</p>
         </div>
       )}
@@ -149,17 +175,21 @@ function Filter({
 function ChessGameCard({ game }: { game: ChessGameRecord }) {
   const ownerScore =
     game.ownerColour === "black" ? game.accuracyBlack : game.accuracyWhite;
+  const mistakes =
+    (game.whiteSummary?.mistake ?? 0) + (game.blackSummary?.mistake ?? 0);
+  const analysisAvailable = game.analysisStatus === "completed";
   return (
     <article className="chess-game-card">
       <div className="chess-game-card__board" aria-hidden="true">
         {Array.from({ length: 16 }, (_, index) => (
           <i key={index} />
         ))}
-        <span>♞</span>
+        <span>{"\u265e"}</span>
       </div>
       <div className="chess-game-card__meta">
-        <span>{game.platform ?? "Archive game"}</span>
         <span>{game.gameDate?.replace(/\./g, "/") ?? "Date unknown"}</span>
+        <span>{game.platform ?? "Archive game"}</span>
+        <span>{game.timeControl ?? "Time unknown"}</span>
       </div>
       <h2>{game.title}</h2>
       <p>
@@ -172,29 +202,35 @@ function ChessGameCard({ game }: { game: ChessGameRecord }) {
             <dd>{game.opening}</dd>
           </div>
         ) : null}
-        {game.timeControl ? (
+        {game.ownerColour ? (
           <div>
-            <dt>Time</dt>
-            <dd>{game.timeControl}</dd>
+            <dt>Owner colour</dt>
+            <dd>{game.ownerColour}</dd>
           </div>
         ) : null}
-        {ownerScore !== null ? (
-          <div>
-            <dt>Local score</dt>
+        <div>
+          <dt>Analysis</dt>
+          <dd>{analysisAvailable ? "Saved" : "PGN only"}</dd>
+        </div>
+        {analysisAvailable && ownerScore !== null ? (
+          <div title="Archive accuracy derived from saved Stockfish evaluations.">
+            <dt>Engine accuracy</dt>
             <dd>{ownerScore.toFixed(1)}</dd>
           </div>
         ) : null}
       </dl>
-      <div className="chess-game-card__signals">
-        {game.brilliantCount > 0 ? (
-          <span>◆ {game.brilliantCount} brilliant</span>
-        ) : null}
-        {game.blunderCount > 0 ? (
-          <span>! {game.blunderCount} blunder</span>
-        ) : null}
-        <span>{game.analysisStatus.replace("-", " ")}</span>
-      </div>
-      <Link href={`/about/chess/${game.slug}`}>Analyse the game</Link>
+      {analysisAvailable ? (
+        <div className="chess-game-card__signals">
+          {game.brilliantCount > 0 ? (
+            <span>◆ {game.brilliantCount} brilliant</span>
+          ) : null}
+          {mistakes > 0 ? <span>?! {mistakes} mistake</span> : null}
+          {game.blunderCount > 0 ? (
+            <span>?? {game.blunderCount} blunder</span>
+          ) : null}
+        </div>
+      ) : null}
+      <Link href={`/about/chess/${game.slug}`}>View analysis</Link>
     </article>
   );
 }

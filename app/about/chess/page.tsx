@@ -8,6 +8,7 @@ import {
   getPublicChessGames,
 } from "@/lib/archive/queries";
 import type { ChessGameRecord } from "@/lib/archive/types";
+import { chessArchiveMetrics } from "@/lib/chess/public-archive";
 
 export const dynamic = "force-dynamic";
 
@@ -24,13 +25,7 @@ export default async function ChessArchivePage() {
   } catch (caught) {
     error = databaseErrorMessage(caught);
   }
-  const completed = games.filter(
-    (game) => game.analysisStatus === "completed",
-  ).length;
-  const critical = games.reduce(
-    (sum, game) => sum + game.brilliantCount + game.blunderCount,
-    0,
-  );
+  const metrics = chessArchiveMetrics(games);
 
   return (
     <main id="main-content" className="chess-archive-page">
@@ -44,16 +39,24 @@ export default async function ChessArchivePage() {
         </div>
         <dl className="archive-metrics">
           <div>
-            <dt>Published</dt>
-            <dd>{games.length}</dd>
+            <dt>Games</dt>
+            <dd>{metrics.games}</dd>
+          </div>
+          <div>
+            <dt>Wins</dt>
+            <dd>{metrics.wins}</dd>
+          </div>
+          <div>
+            <dt>Draws</dt>
+            <dd>{metrics.draws}</dd>
+          </div>
+          <div>
+            <dt>Losses</dt>
+            <dd>{metrics.losses}</dd>
           </div>
           <div>
             <dt>Analysed</dt>
-            <dd>{completed}</dd>
-          </div>
-          <div>
-            <dt>Critical moves</dt>
-            <dd>{critical}</dd>
+            <dd>{metrics.analysed}</dd>
           </div>
         </dl>
       </PageContainer>
@@ -67,8 +70,8 @@ export default async function ChessArchivePage() {
           <ChessArchiveExplorer games={games} />
         ) : (
           <div className="archive-empty archive-empty--chess">
-            <h2>The first game is waiting.</h2>
-            <p>Published PGN games will appear here after owner review.</p>
+            <h2>No games have been published yet.</h2>
+            <p>The archive will appear here after the first owner-reviewed PGN is published.</p>
           </div>
         )}
       </PageContainer>

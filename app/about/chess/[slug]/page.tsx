@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GameAnalysis } from "@/components/chess/GameAnalysis";
 import { getPublishedGameBySlug } from "@/lib/archive/queries";
+import { parsePgn } from "@/lib/chess/pgn-parser";
 
 export const dynamic = "force-dynamic";
 
@@ -28,5 +29,12 @@ export default async function ChessGamePage({
   const { slug } = await params;
   const record = await getPublishedGameBySlug(slug).catch(() => null);
   if (!record) notFound();
-  return <GameAnalysis game={record.game} moves={record.moves} />;
+  const parsedGame = parsePgn(record.game.pgn);
+  return (
+    <GameAnalysis
+      game={record.game}
+      moves={record.moves}
+      parsedGame={parsedGame}
+    />
+  );
 }

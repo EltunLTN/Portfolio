@@ -56,7 +56,7 @@ test("server-renders the redesigned home as a focused overview", async () => {
   const html = await response.text();
   assert.match(
     html,
-    /<title>Eltun Jalilli — AI Engineer and Software Developer<\/title>/i,
+    /<title>PROBABIL — AI Engineer and Software Developer<\/title>/i,
   );
   assert.match(html, /I build intelligent systems/);
   assert.match(html, /from complex ideas\./);

@@ -181,6 +181,7 @@ export const chessGames = sqliteTable(
       .notNull()
       .default("not-started"),
     analysisProgress: integer("analysis_progress").notNull().default(0),
+    analysisErrorCode: text("analysis_error_code"),
     analysisError: text("analysis_error"),
     engineName: text("engine_name"),
     engineVersion: text("engine_version"),
@@ -199,6 +200,7 @@ export const chessGames = sqliteTable(
     personalNote: text("personal_note"),
     featured: integer("featured", { mode: "boolean" }).notNull().default(false),
     published: integer("published", { mode: "boolean" }).notNull().default(false),
+    publishedAt: text("published_at"),
     sortOrder: integer("sort_order").notNull().default(0),
     ...timestamps,
   },

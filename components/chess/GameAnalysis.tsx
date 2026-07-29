@@ -6,33 +6,36 @@ import {
   ArrowLeft,
   Clipboard,
   FlipHorizontal2,
+  Route,
   SkipBack,
   SkipForward,
   StepBack,
   StepForward,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   ChessGameRecord,
+  ChessMoveClassification,
   ChessMoveRecord,
+  ParsedGame,
 } from "@/lib/archive/types";
 
 const PIECES: Record<string, string> = {
-  P: "♙",
-  N: "♘",
-  B: "♗",
-  R: "♖",
-  Q: "♕",
-  K: "♔",
-  p: "♟",
-  n: "♞",
-  b: "♝",
-  r: "♜",
-  q: "♛",
-  k: "♚",
+  P: "\u2659",
+  N: "\u2658",
+  B: "\u2657",
+  R: "\u2656",
+  Q: "\u2655",
+  K: "\u2654",
+  p: "\u265f",
+  n: "\u265e",
+  b: "\u265d",
+  r: "\u265c",
+  q: "\u265b",
+  k: "\u265a",
 };
 
-const CLASSIFICATION_LABELS = {
+const CLASSIFICATION_LABELS: Record<ChessMoveClassification, string> = {
   brilliant: "Brilliant",
   best: "Best",
   excellent: "Excellent",
@@ -42,41 +45,120 @@ const CLASSIFICATION_LABELS = {
   mistake: "Mistake",
   blunder: "Blunder",
   forced: "Forced",
-} as const;
+};
+
+type ViewerMove = ParsedGame["moves"][number] & {
+  id: string;
+  classification: ChessMoveClassification | null;
+  evaluationBefore: number | null;
+  evaluationAfter: number | null;
+  mateBefore: number | null;
+  mateAfter: number | null;
+  bestMoveUci: string | null;
+  bestMoveSan: string | null;
+  principalVariation: string[];
+  centipawnLoss: number | null;
+  explanation: string | null;
+};
+
+function buildViewerMoves(
+  parsedGame: ParsedGame,
+  storedMoves: ChessMoveRecord[],
+  analysisAvailable: boolean,
+): ViewerMove[] {
+  const storedByPly = new Map(storedMoves.map((move) => [move.ply, move]));
+  return parsedGame.moves.map((parsed) => {
+    const stored = analysisAvailable ? storedByPly.get(parsed.ply) : null;
+    return {
+      ...parsed,
+      id: stored?.id ?? `pgn-${parsed.ply}`,
+      classification: stored?.classification ?? null,
+      evaluationBefore: stored?.evaluationBefore ?? null,
+      evaluationAfter: stored?.evaluationAfter ?? null,
+      mateBefore: stored?.mateBefore ?? null,
+      mateAfter: stored?.mateAfter ?? null,
+      bestMoveUci: stored?.bestMoveUci ?? null,
+      bestMoveSan: stored?.bestMoveSan ?? null,
+      principalVariation: stored?.principalVariation ?? [],
+      centipawnLoss: stored?.centipawnLoss ?? null,
+      explanation: stored?.explanation ?? null,
+    };
+  });
+}
 
 export function GameAnalysis({
   game,
   moves,
+  parsedGame,
+  preview = false,
+  returnHref = "/about/chess",
+  returnLabel = "Return to the Chess Archive",
 }: {
   game: ChessGameRecord;
   moves: ChessMoveRecord[];
+  parsedGame: ParsedGame;
+  preview?: boolean;
+  returnHref?: string;
+  returnLabel?: string;
 }) {
+  const analysisAvailable =
+    game.analysisStatus === "completed" &&
+    moves.length === parsedGame.moves.length &&
+    moves.length > 0;
+  const viewerMoves = useMemo(
+    () => buildViewerMoves(parsedGame, moves, analysisAvailable),
+    [analysisAvailable, moves, parsedGame],
+  );
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(game.ownerColour === "black");
+  const [showPvArrows, setShowPvArrows] = useState(false);
   const [clipboardStatus, setClipboardStatus] = useState("");
   const boardRef = useRef<HTMLDivElement>(null);
-  const selectedMove = index > 0 ? moves[index - 1] : null;
-  const fen = selectedMove?.fenAfter ?? game.initialFen ?? STARTING_FEN;
+  const selectedMove = index > 0 ? viewerMoves[index - 1] : null;
+  const fen = selectedMove?.fenAfter ?? parsedGame.initialFen ?? STARTING_FEN;
   const evaluation =
-    selectedMove?.evaluationAfter ?? moves[0]?.evaluationBefore ?? null;
-  const mate = selectedMove?.mateAfter ?? moves[0]?.mateBefore ?? null;
+    selectedMove?.evaluationAfter ??
+    viewerMoves[0]?.evaluationBefore ??
+    null;
+  const mate =
+    selectedMove?.mateAfter ?? viewerMoves[0]?.mateBefore ?? null;
+
   const criticalMoves = useMemo(() => {
-    const selected = moves.filter((move) =>
-      ["brilliant", "blunder"].includes(move.classification),
+    if (!analysisAvailable) return [];
+    const selected = viewerMoves.filter(
+      (move) =>
+        move.classification === "brilliant" ||
+        move.classification === "blunder",
     );
-    const largest = moves
+    const firstMistake = viewerMoves.find(
+      (move) => move.classification === "mistake",
+    );
+    const largestLoss = [...viewerMoves]
       .filter((move) => move.centipawnLoss !== null)
       .sort(
         (a, b) => (b.centipawnLoss ?? 0) - (a.centipawnLoss ?? 0),
       )[0];
-    if (largest && !selected.some((move) => move.id === largest.id)) {
-      selected.push(largest);
+    for (const candidate of [firstMistake, largestLoss]) {
+      if (candidate && !selected.some((move) => move.id === candidate.id)) {
+        selected.push(candidate);
+      }
     }
-    return selected.sort((a, b) => a.ply - b.ply);
-  }, [moves]);
+    return selected.sort((a, b) => a.ply - b.ply).slice(0, 10);
+  }, [analysisAvailable, viewerMoves]);
+
+  const summaryCounts = useMemo(() => {
+    const count = (classification: ChessMoveClassification) =>
+      viewerMoves.filter((move) => move.classification === classification)
+        .length;
+    return {
+      inaccuracies: count("inaccuracy"),
+      mistakes: count("mistake"),
+      blunders: count("blunder"),
+    };
+  }, [viewerMoves]);
 
   const updateIndex = (value: number) =>
-    setIndex(Math.max(0, Math.min(moves.length, value)));
+    setIndex(Math.max(0, Math.min(viewerMoves.length, value)));
 
   const handleKeys = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowLeft") {
@@ -90,7 +172,10 @@ export function GameAnalysis({
       updateIndex(0);
     } else if (event.key === "End") {
       event.preventDefault();
-      updateIndex(moves.length);
+      updateIndex(viewerMoves.length);
+    } else if (event.key.toLowerCase() === "f") {
+      event.preventDefault();
+      setFlipped((value) => !value);
     }
   };
 
@@ -99,7 +184,9 @@ export function GameAnalysis({
       await navigator.clipboard.writeText(game.pgn);
       setClipboardStatus("PGN copied.");
     } catch {
-      setClipboardStatus("Clipboard access failed. Select the PGN text manually.");
+      setClipboardStatus(
+        "Clipboard access failed. Select the PGN text manually.",
+      );
     }
   };
 
@@ -118,94 +205,170 @@ export function GameAnalysis({
   return (
     <main id="main-content" className="chess-analysis-page">
       <div className="page-container">
-        <Link href="/about/chess" className="archive-return">
-          <ArrowLeft size={16} aria-hidden="true" /> Return to the Chess Archive
+        <Link href={returnHref} className="archive-return">
+          <ArrowLeft size={16} aria-hidden="true" /> {returnLabel}
         </Link>
+        {preview ? (
+          <div className="chess-preview-banner" role="status">
+            Authenticated preview ·{" "}
+            {game.published
+              ? "This version is currently public."
+              : "This draft is not visible in the public archive."}
+          </div>
+        ) : null}
         <header className="game-analysis-header">
           <div>
             <p className="eyebrow">Game analysis</p>
             <h1>{game.title}</h1>
             <p>
-              {game.whiteName} <strong>{game.result}</strong> {game.blackName}
+              {ratingLabel(game.whiteName, game.whiteRating)}{" "}
+              <strong>{game.result}</strong>{" "}
+              {ratingLabel(game.blackName, game.blackRating)}
             </p>
           </div>
           <div>
-            <span>{game.analysisStatus.replace("-", " ")}</span>
-            {game.gameDate ? <span>{game.gameDate.replace(/\./g, "/")}</span> : null}
+            <span>
+              {analysisAvailable ? "saved analysis" : "PGN viewer"}
+            </span>
+            {game.gameDate ? (
+              <span>{game.gameDate.replace(/\./g, "/")}</span>
+            ) : null}
+            {game.platform ? <span>{game.platform}</span> : null}
           </div>
         </header>
 
-        {moves.length ? (
-          <>
-            <div className="game-analysis-layout">
-              <section className="analysis-board-column" aria-label="Chessboard analysis">
-                <div className="analysis-board-and-eval">
-                  <EvaluationBar
-                    evaluation={evaluation}
-                    mate={mate}
-                    flipped={flipped}
-                  />
-                  <div
-                    ref={boardRef}
-                    className="analysis-board-shell"
-                    tabIndex={0}
-                    onKeyDown={handleKeys}
-                    aria-label={`Chessboard after ${index} of ${moves.length} moves. Use Left and Right Arrow, Home and End to navigate.`}
-                  >
-                    <ChessBoard
-                      fen={fen}
-                      flipped={flipped}
-                      currentMove={selectedMove}
-                    />
-                  </div>
-                </div>
-                <div className="board-controls" aria-label="Move controls">
-                  <button onClick={() => updateIndex(0)} aria-label="First position">
-                    <SkipBack size={18} aria-hidden="true" /> <span>First</span>
-                  </button>
-                  <button onClick={() => updateIndex(index - 1)} aria-label="Previous move">
-                    <StepBack size={18} aria-hidden="true" /> <span>Previous</span>
-                  </button>
-                  <span aria-live="polite">
-                    {index} / {moves.length}
-                  </span>
-                  <button onClick={() => updateIndex(index + 1)} aria-label="Next move">
-                    <StepForward size={18} aria-hidden="true" /> <span>Next</span>
-                  </button>
-                  <button onClick={() => updateIndex(moves.length)} aria-label="Last position">
-                    <SkipForward size={18} aria-hidden="true" /> <span>Last</span>
-                  </button>
-                  <button onClick={() => setFlipped((value) => !value)}>
-                    <FlipHorizontal2 size={18} aria-hidden="true" /> <span>Flip board</span>
-                  </button>
-                </div>
-              </section>
-              <section className="analysis-notation-column">
-                <MoveList moves={moves} index={index} onSelect={updateIndex} />
-                <MoveDetail move={selectedMove} />
-              </section>
-            </div>
-
-            <section className="analysis-disclosure">
-              <p>
-                Move labels are generated by this portfolio’s Stockfish-based
-                analysis rules and may differ from other platforms.
-              </p>
-              <p>
-                Engine accuracy is calculated from this archive’s Stockfish
-                evaluations. It is not an official Chess.com or Lichess score.
-              </p>
-            </section>
-          </>
-        ) : (
-          <section className="archive-empty archive-empty--chess">
-            <h2>Stored analysis is not available yet.</h2>
+        {!analysisAvailable ? (
+          <section className="analysis-unavailable-notice" role="status">
+            <strong>
+              {game.analysisStatus === "failed"
+                ? "Saved engine analysis is currently unavailable."
+                : "Engine analysis is not available for this game."}
+            </strong>
             <p>
-              The PGN is published, but no engine classifications are shown until
-              owner analysis is completed and saved.
+              The interactive board, complete move list, and original PGN remain
+              available. No engine labels or evaluations are being inferred.
             </p>
           </section>
-        )}
+        ) : null}
+
+        <div className="game-analysis-layout">
+          <section
+            className="analysis-board-column"
+            aria-label="Chessboard analysis"
+          >
+            <div className="board-player board-player--top">
+              <span>{flipped ? game.whiteName : game.blackName}</span>
+              <strong>
+                {flipped ? game.whiteRating ?? "—" : game.blackRating ?? "—"}
+              </strong>
+            </div>
+            <div className="analysis-board-and-eval">
+              <EvaluationBar
+                evaluation={evaluation}
+                mate={mate}
+                flipped={flipped}
+              />
+              <div
+                ref={boardRef}
+                className="analysis-board-shell"
+                tabIndex={0}
+                onKeyDown={handleKeys}
+                aria-label={`Chessboard after ${index} of ${viewerMoves.length} moves. Use Left and Right Arrow, Home, End, or F to navigate and flip.`}
+              >
+                <ChessBoard
+                  fen={fen}
+                  flipped={flipped}
+                  currentMove={selectedMove}
+                  showPvArrows={showPvArrows}
+                />
+              </div>
+            </div>
+            <div className="board-player board-player--bottom">
+              <span>{flipped ? game.blackName : game.whiteName}</span>
+              <strong>
+                {flipped ? game.blackRating ?? "—" : game.whiteRating ?? "—"}
+              </strong>
+            </div>
+            <div className="board-controls" aria-label="Move controls">
+              <button
+                type="button"
+                onClick={() => updateIndex(0)}
+                aria-label="First position"
+                disabled={index === 0}
+              >
+                <SkipBack size={18} aria-hidden="true" /> <span>First</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => updateIndex(index - 1)}
+                aria-label="Previous move"
+                disabled={index === 0}
+              >
+                <StepBack size={18} aria-hidden="true" /> <span>Previous</span>
+              </button>
+              <span aria-live="polite">
+                {index} / {viewerMoves.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => updateIndex(index + 1)}
+                aria-label="Next move"
+                disabled={index === viewerMoves.length}
+              >
+                <StepForward size={18} aria-hidden="true" /> <span>Next</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => updateIndex(viewerMoves.length)}
+                aria-label="Last position"
+                disabled={index === viewerMoves.length}
+              >
+                <SkipForward size={18} aria-hidden="true" /> <span>Last</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFlipped((value) => !value)}
+              >
+                <FlipHorizontal2 size={18} aria-hidden="true" />{" "}
+                <span>Flip</span>
+              </button>
+            </div>
+            {selectedMove?.principalVariation.length ? (
+              <button
+                type="button"
+                className={`pv-arrow-toggle${
+                  showPvArrows ? " is-active" : ""
+                }`}
+                onClick={() => setShowPvArrows((value) => !value)}
+                aria-pressed={showPvArrows}
+              >
+                <Route size={17} aria-hidden="true" />
+                {showPvArrows ? "Hide engine line arrows" : "Show engine line arrows"}
+              </button>
+            ) : null}
+          </section>
+          <section className="analysis-notation-column">
+            <MoveList
+              moves={viewerMoves}
+              index={index}
+              onSelect={updateIndex}
+            />
+            <MoveDetail move={selectedMove} />
+          </section>
+        </div>
+
+        {analysisAvailable ? (
+          <section className="analysis-disclosure">
+            <p>
+              Move labels are generated by this portfolio’s Stockfish-based
+              analysis rules and may differ from other platforms.
+            </p>
+            <p>
+              Engine accuracy is derived from saved Stockfish evaluations. It is
+              not an official Chess.com or Lichess score.
+            </p>
+          </section>
+        ) : null}
 
         <section className="game-summary">
           <div className="archive-section-heading">
@@ -214,57 +377,78 @@ export function GameAnalysis({
           </div>
           <dl className="game-summary__facts">
             <Fact label="Result" value={game.result} />
-            <Fact label="White" value={ratingLabel(game.whiteName, game.whiteRating)} />
-            <Fact label="Black" value={ratingLabel(game.blackName, game.blackRating)} />
+            <Fact
+              label="White"
+              value={ratingLabel(game.whiteName, game.whiteRating)}
+            />
+            <Fact
+              label="Black"
+              value={ratingLabel(game.blackName, game.blackRating)}
+            />
             <Fact label="Date" value={game.gameDate} />
             <Fact label="Platform" value={game.platform} />
             <Fact label="Time control" value={game.timeControl} />
             <Fact label="Opening" value={game.opening} />
             <Fact label="Variation" value={game.variation} />
             <Fact label="Owner colour" value={game.ownerColour} />
-            <Fact
-              label="Engine"
-              value={
-                game.engineName
-                  ? `${game.engineName} ${game.engineVersion ?? ""}`.trim()
-                  : null
-              }
-            />
-            <Fact
-              label="Analysis"
-              value={
-                game.analysisDepth
-                  ? `Depth ${game.analysisDepth} · ${game.analysisPreset ?? "custom"}`
-                  : null
-              }
-            />
-            <Fact
-              label="White engine accuracy"
-              value={
-                game.accuracyWhite !== null
-                  ? `${game.accuracyWhite.toFixed(1)}`
-                  : null
-              }
-            />
-            <Fact
-              label="Black engine accuracy"
-              value={
-                game.accuracyBlack !== null
-                  ? `${game.accuracyBlack.toFixed(1)}`
-                  : null
-              }
-            />
+            <Fact label="Moves" value={String(viewerMoves.length)} />
+            {analysisAvailable ? (
+              <>
+                <Fact
+                  label="Engine"
+                  value={
+                    game.engineName
+                      ? `${game.engineName} ${game.engineVersion ?? ""}`.trim()
+                      : null
+                  }
+                />
+                <Fact
+                  label="Analysis"
+                  value={
+                    game.analysisDepth
+                      ? `Depth ${game.analysisDepth} · ${
+                          game.analysisPreset ?? "custom"
+                        }`
+                      : null
+                  }
+                />
+                <Fact
+                  label="White engine accuracy"
+                  value={
+                    game.accuracyWhite !== null
+                      ? `${game.accuracyWhite.toFixed(1)}`
+                      : null
+                  }
+                  title="Archive accuracy derived from saved Stockfish evaluations."
+                />
+                <Fact
+                  label="Black engine accuracy"
+                  value={
+                    game.accuracyBlack !== null
+                      ? `${game.accuracyBlack.toFixed(1)}`
+                      : null
+                  }
+                  title="Archive accuracy derived from saved Stockfish evaluations."
+                />
+                <Fact
+                  label="Inaccuracies"
+                  value={String(summaryCounts.inaccuracies)}
+                />
+                <Fact
+                  label="Mistakes"
+                  value={String(summaryCounts.mistakes)}
+                />
+                <Fact
+                  label="Blunders"
+                  value={String(summaryCounts.blunders)}
+                />
+              </>
+            ) : null}
           </dl>
-          {game.whiteSummary || game.blackSummary ? (
+          {analysisAvailable && (game.whiteSummary || game.blackSummary) ? (
             <div className="classification-summary">
-              <SummaryTable
-                title="White"
-                summary={game.whiteSummary}
-              />
-              <SummaryTable
-                title="Black"
-                summary={game.blackSummary}
-              />
+              <SummaryTable title="White" summary={game.whiteSummary} />
+              <SummaryTable title="Black" summary={game.blackSummary} />
             </div>
           ) : null}
         </section>
@@ -273,21 +457,54 @@ export function GameAnalysis({
           <section className="critical-moments">
             <div className="archive-section-heading">
               <p>Critical moments</p>
-              <span>Move the board to a turning point</span>
+              <span>Jump directly to a turning point</span>
             </div>
             <div>
               {criticalMoves.map((move) => (
-                <button
+                <article
                   key={move.id}
-                  onClick={() => {
-                    updateIndex(move.ply);
-                    boardRef.current?.focus();
-                  }}
+                  className={`critical-moment-card critical-moment-card--${
+                    move.classification ?? "neutral"
+                  }`}
                 >
-                  <span>{move.moveNumber}{move.colour === "black" ? "…" : "."} {move.san}</span>
-                  <strong>{CLASSIFICATION_LABELS[move.classification]}</strong>
-                  <small>{move.explanation}</small>
-                </button>
+                  <div>
+                    <span>
+                      {move.moveNumber}
+                      {move.colour === "black" ? "…" : "."} {move.san}
+                    </span>
+                    <strong>
+                      {move.classification
+                        ? CLASSIFICATION_LABELS[move.classification]
+                        : "Critical move"}
+                    </strong>
+                  </div>
+                  <p>{move.explanation ?? "A major evaluation change."}</p>
+                  <dl>
+                    <Fact
+                      label="Before"
+                      value={formatEvaluation(
+                        move.evaluationBefore,
+                        move.mateBefore,
+                      )}
+                    />
+                    <Fact
+                      label="After"
+                      value={formatEvaluation(
+                        move.evaluationAfter,
+                        move.mateAfter,
+                      )}
+                    />
+                  </dl>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateIndex(move.ply);
+                      boardRef.current?.focus();
+                    }}
+                  >
+                    View position
+                  </button>
+                </article>
               ))}
             </div>
           </section>
@@ -311,14 +528,17 @@ export function GameAnalysis({
               <ArrowDownToLine size={16} aria-hidden="true" /> Download PGN
             </button>
           </div>
-          <p role="status" aria-live="polite">{clipboardStatus}</p>
+          <p role="status" aria-live="polite">
+            {clipboardStatus}
+          </p>
         </details>
       </div>
     </main>
   );
 }
 
-const STARTING_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const STARTING_FEN =
+  "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 function parseFen(fen: string): Array<{ square: string; piece: string }> {
   const [placement] = fen.split(" ");
@@ -353,16 +573,24 @@ function ChessBoard({
   fen,
   flipped,
   currentMove,
+  showPvArrows,
 }: {
   fen: string;
   flipped: boolean;
-  currentMove: ChessMoveRecord | null;
+  currentMove: ViewerMove | null;
+  showPvArrows: boolean;
 }) {
   const pieces = new Map(parseFen(fen).map((item) => [item.square, item.piece]));
   const order = squareOrder(flipped);
   const lastSquares = currentMove
     ? [currentMove.uci.slice(0, 2), currentMove.uci.slice(2, 4)]
     : [];
+  const sideToMove = fen.split(" ")[1];
+  const checkedPiece = sideToMove === "w" ? "K" : "k";
+  const checkedKing = currentMove?.isCheck
+    ? [...pieces.entries()].find(([, piece]) => piece === checkedPiece)?.[0]
+    : null;
+
   return (
     <div className="chessboard" role="img" aria-label="Current chess position">
       {order.map((square, index) => {
@@ -374,6 +602,10 @@ function ChessBoard({
             key={square}
             className={`chess-square ${dark ? "is-dark" : "is-light"}${
               lastSquares.includes(square) ? " is-last" : ""
+            }${checkedKing === square ? " is-check" : ""}${
+              checkedKing === square && currentMove?.isCheckmate
+                ? " is-checkmate"
+                : ""
             }`}
           >
             {pieces.has(square) ? (
@@ -388,6 +620,9 @@ function ChessBoard({
         <MoveArrows
           played={currentMove.uci}
           best={currentMove.bestMoveUci}
+          principalVariation={
+            showPvArrows ? currentMove.principalVariation : []
+          }
           flipped={flipped}
         />
       ) : null}
@@ -398,10 +633,12 @@ function ChessBoard({
 function MoveArrows({
   played,
   best,
+  principalVariation,
   flipped,
 }: {
   played: string;
   best: string | null;
+  principalVariation: string[];
   flipped: boolean;
 }) {
   const points = (uci: string) => {
@@ -418,13 +655,33 @@ function MoveArrows({
   };
   const [playedFrom, playedTo] = points(played);
   const bestPoints = best ? points(best) : null;
+  const pv = principalVariation.slice(0, 3).map(points);
+  const markerSuffix = `${played}-${flipped ? "f" : "n"}`.replaceAll(
+    /[^a-z0-9-]/gi,
+    "",
+  );
+
   return (
     <svg className="move-arrows" viewBox="0 0 100 100" aria-hidden="true">
       <defs>
-        <marker id="played-head" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto">
+        <marker
+          id={`played-head-${markerSuffix}`}
+          markerWidth="4"
+          markerHeight="4"
+          refX="3"
+          refY="2"
+          orient="auto"
+        >
           <path d="M0,0 L4,2 L0,4 Z" />
         </marker>
-        <marker id="best-head" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto">
+        <marker
+          id={`best-head-${markerSuffix}`}
+          markerWidth="4"
+          markerHeight="4"
+          refX="3"
+          refY="2"
+          orient="auto"
+        >
           <path d="M0,0 L4,2 L0,4 Z" />
         </marker>
       </defs>
@@ -434,7 +691,7 @@ function MoveArrows({
         y1={playedFrom.y}
         x2={playedTo.x}
         y2={playedTo.y}
-        markerEnd="url(#played-head)"
+        markerEnd={`url(#played-head-${markerSuffix})`}
       />
       {bestPoints && best !== played ? (
         <line
@@ -443,9 +700,21 @@ function MoveArrows({
           y1={bestPoints[0].y}
           x2={bestPoints[1].x}
           y2={bestPoints[1].y}
-          markerEnd="url(#best-head)"
+          markerEnd={`url(#best-head-${markerSuffix})`}
         />
       ) : null}
+      {pv.map(([from, to], pvIndex) => (
+        <line
+          key={pvIndex}
+          className="pv-arrow"
+          style={{ opacity: 0.8 - pvIndex * 0.18 }}
+          x1={from.x}
+          y1={from.y}
+          x2={to.x}
+          y2={to.y}
+          markerEnd={`url(#best-head-${markerSuffix})`}
+        />
+      ))}
     </svg>
   );
 }
@@ -475,13 +744,20 @@ function EvaluationBar({
         : `${evaluation >= 0 ? "+" : ""}${(evaluation / 100).toFixed(1)}`;
   const accessible =
     mate !== null
-      ? `${mate > 0 ? "White" : "Black"} has an estimated forced mate in ${Math.abs(mate)}.`
+      ? `${mate > 0 ? "White" : "Black"} has an estimated forced mate in ${Math.abs(
+          mate,
+        )}.`
       : evaluation === null
         ? "No engine evaluation is stored for this position."
-        : `${evaluation >= 0 ? "White" : "Black"} has an estimated advantage of ${Math.abs(evaluation / 100).toFixed(1)} pawns.`;
+        : `${evaluation >= 0 ? "White" : "Black"} has an estimated advantage of ${Math.abs(
+            evaluation / 100,
+          ).toFixed(1)} pawns.`;
   const visiblePercent = flipped ? 100 - whitePercent : whitePercent;
   return (
-    <div className={`evaluation-bar${flipped ? " is-flipped" : ""}`}>
+    <div
+      className={`evaluation-bar${flipped ? " is-flipped" : ""}`}
+      style={{ "--white-percent": `${visiblePercent}%` } as React.CSSProperties}
+    >
       <div style={{ height: `${visiblePercent}%` }} />
       <span aria-hidden="true">{display}</span>
       <span className="sr-only">{accessible}</span>
@@ -494,26 +770,44 @@ function MoveList({
   index,
   onSelect,
 }: {
-  moves: ChessMoveRecord[];
+  moves: ViewerMove[];
   index: number;
   onSelect: (index: number) => void;
 }) {
+  const rowsRef = useRef<HTMLDivElement>(null);
   const rows = Array.from({ length: Math.ceil(moves.length / 2) }, (_, row) => ({
     number: row + 1,
     white: moves[row * 2],
     black: moves[row * 2 + 1],
   }));
+
+  useEffect(() => {
+    rowsRef.current
+      ?.querySelector<HTMLElement>(".move-token.is-active")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [index]);
+
   return (
     <div className="move-list">
       <div className="move-list__heading">
-        <span>Move</span><span>White</span><span>Black</span>
+        <span>Move</span>
+        <span>White</span>
+        <span>Black</span>
       </div>
-      <div className="move-list__rows">
+      <div className="move-list__rows" ref={rowsRef}>
         {rows.map((row) => (
           <div key={row.number}>
             <span>{row.number}.</span>
-            <MoveButton move={row.white} active={index === row.white?.ply} onSelect={onSelect} />
-            <MoveButton move={row.black} active={index === row.black?.ply} onSelect={onSelect} />
+            <MoveButton
+              move={row.white}
+              active={index === row.white?.ply}
+              onSelect={onSelect}
+            />
+            <MoveButton
+              move={row.black}
+              active={index === row.black?.ply}
+              onSelect={onSelect}
+            />
           </div>
         ))}
       </div>
@@ -526,50 +820,98 @@ function MoveButton({
   active,
   onSelect,
 }: {
-  move?: ChessMoveRecord;
+  move?: ViewerMove;
   active: boolean;
   onSelect: (index: number) => void;
 }) {
   if (!move) return <span />;
+  const classification = move.classification;
   return (
     <button
-      className={`move-token move-token--${move.classification}${active ? " is-active" : ""}`}
+      type="button"
+      className={`move-token${
+        classification ? ` move-token--${classification}` : ""
+      }${active ? " is-active" : ""}`}
       onClick={() => onSelect(move.ply)}
-      aria-label={`${move.san}, ${CLASSIFICATION_LABELS[move.classification]}`}
+      aria-label={
+        classification
+          ? `${move.san}, ${CLASSIFICATION_LABELS[classification]}`
+          : move.san
+      }
       aria-pressed={active}
+      title={
+        classification
+          ? CLASSIFICATION_LABELS[classification]
+          : "No saved engine label"
+      }
     >
-      <i aria-hidden="true" />
+      {classification ? <i aria-hidden="true" /> : null}
       {move.san}
-      <small>{CLASSIFICATION_LABELS[move.classification]}</small>
+      {classification ? (
+        <small>{CLASSIFICATION_LABELS[classification]}</small>
+      ) : null}
     </button>
   );
 }
 
-function MoveDetail({ move }: { move: ChessMoveRecord | null }) {
+function MoveDetail({ move }: { move: ViewerMove | null }) {
   if (!move) {
     return (
       <div className="move-detail">
         <p className="eyebrow">Starting position</p>
         <h2>Select a move</h2>
-        <p>Choose any move in the notation to inspect the stored evaluation.</p>
+        <p>Choose a move in the notation to inspect its board position.</p>
       </div>
     );
   }
   return (
-    <div className={`move-detail move-detail--${move.classification}`}>
-      <p className="eyebrow">Move {move.moveNumber}{move.colour === "black" ? "…" : "."}</p>
+    <div
+      className={`move-detail${
+        move.classification ? ` move-detail--${move.classification}` : ""
+      }`}
+    >
+      <p className="eyebrow">
+        Move {move.moveNumber}
+        {move.colour === "black" ? "…" : "."}
+      </p>
       <h2>{move.san}</h2>
-      <strong>{CLASSIFICATION_LABELS[move.classification]}</strong>
-      <p>{move.explanation}</p>
-      <dl>
-        <Fact label="Evaluation before" value={formatEvaluation(move.evaluationBefore, move.mateBefore)} />
-        <Fact label="Evaluation after" value={formatEvaluation(move.evaluationAfter, move.mateAfter)} />
-        <Fact label="Best move" value={move.bestMoveSan ?? move.bestMoveUci} />
-        <Fact
-          label="Centipawn loss"
-          value={move.centipawnLoss !== null ? String(Math.round(move.centipawnLoss)) : null}
-        />
-      </dl>
+      <strong>
+        {move.classification
+          ? CLASSIFICATION_LABELS[move.classification]
+          : "No saved engine label"}
+      </strong>
+      <p>
+        {move.explanation ??
+          (move.isCheckmate
+            ? "This move delivers checkmate."
+            : move.isCheck
+              ? "This move gives check."
+              : "The position comes directly from the stored PGN.")}
+      </p>
+      {move.classification ? (
+        <dl>
+          <Fact
+            label="Evaluation before"
+            value={formatEvaluation(move.evaluationBefore, move.mateBefore)}
+          />
+          <Fact
+            label="Evaluation after"
+            value={formatEvaluation(move.evaluationAfter, move.mateAfter)}
+          />
+          <Fact
+            label="Best move"
+            value={move.bestMoveSan ?? move.bestMoveUci}
+          />
+          <Fact
+            label="Centipawn loss"
+            value={
+              move.centipawnLoss !== null
+                ? String(Math.round(move.centipawnLoss))
+                : null
+            }
+          />
+        </dl>
+      ) : null}
       {move.principalVariation.length ? (
         <div className="engine-line">
           <span>Engine line</span>
@@ -580,10 +922,18 @@ function MoveDetail({ move }: { move: ChessMoveRecord | null }) {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string | null | undefined }) {
-  if (!value) return null;
+function Fact({
+  label,
+  value,
+  title,
+}: {
+  label: string;
+  value: string | null | undefined;
+  title?: string;
+}) {
+  if (value === null || value === undefined || value === "") return null;
   return (
-    <div>
+    <div title={title}>
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>
@@ -602,14 +952,20 @@ function SummaryTable({
     <div>
       <h3>{title}</h3>
       <dl>
-        {Object.entries(summary).map(([label, value]) => (
+        {Object.entries(summary).map(([label, value]) =>
           value ? (
             <div key={label}>
-              <dt>{CLASSIFICATION_LABELS[label as keyof typeof CLASSIFICATION_LABELS]}</dt>
+              <dt>
+                {
+                  CLASSIFICATION_LABELS[
+                    label as ChessMoveClassification
+                  ]
+                }
+              </dt>
               <dd>{value}</dd>
             </div>
-          ) : null
-        ))}
+          ) : null,
+        )}
       </dl>
     </div>
   );

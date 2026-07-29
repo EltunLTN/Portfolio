@@ -55,7 +55,6 @@ export function ChessEditor({
           </details>
           <div className="admin-toggle-row">
             <ToggleField label="Featured" name="featured" defaultChecked={game.featured} hint="Use in the archive’s featured selection." />
-            <ToggleField label="Published" name="published" defaultChecked={game.published} hint="Visible publicly because the PGN is valid. Analysis is optional." />
           </div>
         </section>
         <div className="admin-form-submit">

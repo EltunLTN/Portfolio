@@ -124,15 +124,30 @@ export function normalizeTmdbDetails(
   };
 }
 
-function tmdbHeaders(): HeadersInit {
+function tmdbAuth(): {
+  headers: HeadersInit;
+  apiKey: string | null;
+} {
   const token = process.env.TMDB_API_TOKEN?.trim();
-  if (!token) {
+  const apiKey = process.env.TMDB_API_KEY?.trim() || null;
+  if (!token && !apiKey) {
     throw new ProviderRequestError(
-      "TMDB is not configured. Add TMDB_API_TOKEN to the server environment.",
+      "TMDB is not configured. Add TMDB_API_TOKEN or TMDB_API_KEY to the server environment.",
       503,
     );
   }
-  return { Authorization: `Bearer ${token}` };
+  return {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    apiKey,
+  };
+}
+
+function addTmdbAuthentication(params: URLSearchParams): HeadersInit {
+  const auth = tmdbAuth();
+  if (!process.env.TMDB_API_TOKEN?.trim() && auth.apiKey) {
+    params.set("api_key", auth.apiKey);
+  }
+  return auth.headers;
 }
 
 export async function searchTmdbMovies(
@@ -144,9 +159,10 @@ export async function searchTmdbMovies(
     language: "en-US",
     page: "1",
   });
+  const headers = addTmdbAuthentication(params);
   const response = await serverFetchJson<TmdbSearchResponse>(
     `${TMDB_API_BASE}/search/movie?${params}`,
-    { headers: tmdbHeaders() },
+    { headers },
     { cacheKey: `tmdb-search:${query.toLowerCase()}` },
   );
   return (response.results ?? [])
@@ -163,9 +179,10 @@ export async function getTmdbMovieDetails(
     append_to_response: "credits,videos",
     language: "en-US",
   });
+  const headers = addTmdbAuthentication(params);
   const response = await serverFetchJson<TmdbMovieDetails>(
     `${TMDB_API_BASE}/movie/${id}?${params}`,
-    { headers: tmdbHeaders() },
+    { headers },
     { cacheKey: `tmdb-details:${id}`, ttlMs: 30 * 60_000 },
   );
   const normalized = normalizeTmdbDetails(response);
