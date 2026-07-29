@@ -7,16 +7,14 @@ import { RouteTransition } from "@/components/layout/RouteTransition";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { getSiteUrl } from "@/lib/site-url";
 
 const title = "Eltun Jalilli — AI Engineer and Software Developer";
 const description =
   "Portfolio of Eltun Jalilli, also known as PROBABIL — an AI-focused software developer building intelligent systems from complex ideas.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ??
-      "https://probabil-eltun-jalilli.elton5celilli.chatgpt.site",
-  ),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: title,
     template: "%s — Eltun Jalilli",
