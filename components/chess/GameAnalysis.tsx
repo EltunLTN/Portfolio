@@ -47,6 +47,18 @@ const CLASSIFICATION_LABELS: Record<ChessMoveClassification, string> = {
   forced: "Forced",
 };
 
+const CLASSIFICATION_SYMBOLS: Record<ChessMoveClassification, string> = {
+  brilliant: "!!",
+  best: "★",
+  excellent: "!",
+  good: "✓",
+  book: "♟",
+  inaccuracy: "?!",
+  mistake: "?",
+  blunder: "??",
+  forced: "□",
+};
+
 type ViewerMove = ParsedGame["moves"][number] & {
   id: string;
   classification: ChessMoveClassification | null;
@@ -151,6 +163,7 @@ export function GameAnalysis({
       viewerMoves.filter((move) => move.classification === classification)
         .length;
     return {
+      brilliant: count("brilliant"),
       inaccuracies: count("inaccuracy"),
       mistakes: count("mistake"),
       blunders: count("blunder"),
@@ -431,6 +444,10 @@ export function GameAnalysis({
                   title="Archive accuracy derived from saved Stockfish evaluations."
                 />
                 <Fact
+                  label="Brilliant moves"
+                  value={String(summaryCounts.brilliant)}
+                />
+                <Fact
                   label="Inaccuracies"
                   value={String(summaryCounts.inaccuracies)}
                 />
@@ -585,6 +602,7 @@ function ChessBoard({
   const lastSquares = currentMove
     ? [currentMove.uci.slice(0, 2), currentMove.uci.slice(2, 4)]
     : [];
+  const destinationSquare = lastSquares[1] ?? null;
   const sideToMove = fen.split(" ")[1];
   const checkedPiece = sideToMove === "w" ? "K" : "k";
   const checkedKing = currentMove?.isCheck
@@ -592,27 +610,67 @@ function ChessBoard({
     : null;
 
   return (
-    <div className="chessboard" role="img" aria-label="Current chess position">
+    <div
+      className="chessboard"
+      role="img"
+      aria-label={
+        currentMove?.classification
+          ? `Current chess position. ${currentMove.san} is classified as ${CLASSIFICATION_LABELS[currentMove.classification]}.`
+          : "Current chess position"
+      }
+    >
       {order.map((square, index) => {
         const file = square.charCodeAt(0) - 97;
         const rank = Number(square[1]);
         const dark = (file + rank) % 2 === 1;
+        const piece = pieces.get(square);
+        const classification =
+          square === destinationSquare ? currentMove?.classification : null;
         return (
           <div
             key={square}
             className={`chess-square ${dark ? "is-dark" : "is-light"}${
-              lastSquares.includes(square) ? " is-last" : ""
+              lastSquares[0] === square ? " is-last-from" : ""
+            }${
+              lastSquares[1] === square ? " is-last-to" : ""
             }${checkedKing === square ? " is-check" : ""}${
               checkedKing === square && currentMove?.isCheckmate
                 ? " is-checkmate"
                 : ""
+            }${classification ? " has-classification" : ""
             }`}
           >
-            {pieces.has(square) ? (
-              <span aria-hidden="true">{PIECES[pieces.get(square)!]}</span>
+            {piece ? (
+              <span
+                className={`chess-piece ${
+                  piece === piece.toUpperCase()
+                    ? "chess-piece--white"
+                    : "chess-piece--black"
+                }`}
+                aria-hidden="true"
+              >
+                {PIECES[piece]}
+              </span>
             ) : null}
-            {index % 8 === 0 ? <small>{square[1]}</small> : null}
-            {index >= 56 ? <i>{square[0]}</i> : null}
+            {index % 8 === 0 ? (
+              <small className="board-coordinate board-coordinate--rank">
+                {square[1]}
+              </small>
+            ) : null}
+            {index >= 56 ? (
+              <i className="board-coordinate board-coordinate--file">
+                {square[0]}
+              </i>
+            ) : null}
+            {classification ? (
+              <b
+                className={`square-classification square-classification--${classification}`}
+                title={CLASSIFICATION_LABELS[classification]}
+                aria-hidden="true"
+              >
+                {CLASSIFICATION_SYMBOLS[classification]}
+              </b>
+            ) : null}
           </div>
         );
       })}
@@ -845,8 +903,15 @@ function MoveButton({
           : "No saved engine label"
       }
     >
-      {classification ? <i aria-hidden="true" /> : null}
-      {move.san}
+      {classification ? (
+        <i
+          className={`move-classification-symbol move-classification-symbol--${classification}`}
+          aria-hidden="true"
+        >
+          {CLASSIFICATION_SYMBOLS[classification]}
+        </i>
+      ) : null}
+      <span>{move.san}</span>
       {classification ? (
         <small>{CLASSIFICATION_LABELS[classification]}</small>
       ) : null}
@@ -877,7 +942,9 @@ function MoveDetail({ move }: { move: ViewerMove | null }) {
       <h2>{move.san}</h2>
       <strong>
         {move.classification
-          ? CLASSIFICATION_LABELS[move.classification]
+          ? `${CLASSIFICATION_SYMBOLS[move.classification]} ${
+              CLASSIFICATION_LABELS[move.classification]
+            }`
           : "No saved engine label"}
       </strong>
       <p>
