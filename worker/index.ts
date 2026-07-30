@@ -171,24 +171,26 @@ const worker = {
         failureUrl.searchParams.set("return_to", returnTo);
         return Response.redirect(failureUrl, 303);
       }
-      const response = Response.redirect(new URL(returnTo, request.url), 303);
-      response.headers.append(
-        "Set-Cookie",
-        adminCookie(
-          await createAdminSession(env.ADMIN_PASSWORD),
-          ADMIN_SESSION_SECONDS,
-        ),
-      );
-      return response;
+      return new Response(null, {
+        status: 303,
+        headers: {
+          Location: new URL(returnTo, request.url).toString(),
+          "Set-Cookie": adminCookie(
+            await createAdminSession(env.ADMIN_PASSWORD),
+            ADMIN_SESSION_SECONDS,
+          ),
+        },
+      });
     }
 
     if (url.pathname === "/admin/logout") {
-      const response = Response.redirect(
-        new URL("/admin/login", request.url),
-        303,
-      );
-      response.headers.append("Set-Cookie", adminCookie("", 0));
-      return response;
+      return new Response(null, {
+        status: 303,
+        headers: {
+          Location: new URL("/admin/login", request.url).toString(),
+          "Set-Cookie": adminCookie("", 0),
+        },
+      });
     }
 
     if (isProtectedAdminPath(url.pathname)) {
