@@ -10,7 +10,6 @@ import {
   LogOut,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { chatGPTSignOutPath } from "@/app/chatgpt-auth";
 
 const links = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -52,7 +51,7 @@ export function AdminSidebar({ email }: { email: string }) {
         <Link href="/about">
           <ExternalLink size={15} aria-hidden="true" /> View public archives
         </Link>
-        <a href={chatGPTSignOutPath("/admin/login")}>
+        <a href="/admin/logout">
           <LogOut size={15} aria-hidden="true" /> Sign out
         </a>
       </div>
