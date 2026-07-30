@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "portfolio",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-07-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ADMIN_OWNER_EMAIL": "elton5celilli@gmail.com",
+    "NEXT_PUBLIC_SITE_URL": "https://probabil.dpdns.org"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "site-creator-d1",
+      "database_id": "785ebb87-e21f-43d5-a32d-79b1cc2633a7"
+    }
+  ]
+}
