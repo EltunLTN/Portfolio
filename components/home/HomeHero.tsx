@@ -12,35 +12,55 @@ const HomeDieCanvas = dynamic(() => import("./HomeDieCanvas"), {
 export function HomeHero() {
   return (
     <section className="home-hero" aria-labelledby="home-title">
-      <PageContainer className="home-hero__grid">
-        <div className="home-hero__content">
-          <p className="eyebrow">AI Engineer // Software Developer</p>
-          <h1 id="home-title">PROBABIL</h1>
-          <p className="home-hero__alias">AI // SYSTEMS // SOFTWARE</p>
-          <p className="home-hero__statement">
-            I build intelligent systems{" "}
-            <br />
-            from complex ideas.
-          </p>
-          <p className="home-hero__description">
-            AI-focused software developer working across machine learning,
-            backend systems and interactive digital products.
-          </p>
-          <div className="home-hero__actions">
-            <Button href="/projects">View projects</Button>
-            <Button href="/about" variant="secondary">
-              About me
-            </Button>
-          </div>
+      <PageContainer className="home-hero__stage">
+        <div className="home-hero__identity">
+          <p className="home-kicker">AI engineering / systems practice</p>
+          <span aria-hidden="true">Est. at the edge of certainty</span>
         </div>
-        <div className="home-hero__visual" aria-label="Probability die visual">
-          <div className="home-hero__rings" aria-hidden="true">
+
+        <div className="home-hero__wordmark" aria-hidden="true">
+          <span>PROBA</span>
+          <span>BIL</span>
+        </div>
+
+        <div
+          className="home-hero__visual"
+          role="img"
+          aria-label="A sculptural probability engine: a die held in precise orbital frames, turning uncertainty into an ordered system"
+        >
+          <HomeDieCanvas />
+          <div className="home-hero__reticle" aria-hidden="true">
             <i />
             <i />
             <i />
           </div>
-          <HomeDieCanvas />
-          <span>Probability // Logic // Creation</span>
+          <span className="home-hero__object-label">
+            Object 01 / Controlled uncertainty
+          </span>
+        </div>
+
+        <div className="home-hero__thesis">
+          <h1 className="home-hero__statement" id="home-title">
+            Building order
+            <span>from uncertainty.</span>
+          </h1>
+          <p className="home-hero__description">
+            I design intelligent products where machine learning, backend
+            architecture and human judgment move as one system.
+          </p>
+        </div>
+
+        <div className="home-hero__actions">
+          <Button href="/projects">Enter the work</Button>
+          <Button href="/about" variant="secondary">
+            Read the signal
+          </Button>
+        </div>
+
+        <div className="home-hero__coordinates" aria-hidden="true">
+          <span>01 / 06</span>
+          <span>40.4093° N</span>
+          <span>49.8671° E</span>
         </div>
       </PageContainer>
     </section>

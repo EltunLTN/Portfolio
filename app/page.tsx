@@ -8,10 +8,10 @@ import { PhilosophyPreview } from "@/components/home/PhilosophyPreview";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "PROBABIL — AI Engineer and Software Developer",
+    absolute: "PROBABIL — Intelligence, Structured",
   },
   description:
-    "PROBABIL builds intelligent software systems from complex ideas.",
+    "PROBABIL turns uncertainty into intelligent software systems through AI engineering, machine learning and deliberate product architecture.",
   keywords: [
     "PROBABIL",
     "AI Engineer",
@@ -22,9 +22,9 @@ export const metadata: Metadata = {
   creator: "PROBABIL",
   openGraph: {
     type: "website",
-    title: "PROBABIL — AI Engineer and Software Developer",
+    title: "PROBABIL — Intelligence, Structured",
     description:
-      "PROBABIL builds intelligent software systems from complex ideas.",
+      "A digital atelier for AI engineering, machine learning and deliberate software systems.",
     siteName: "PROBABIL",
     locale: "en_US",
     images: [
@@ -32,26 +32,26 @@ export const metadata: Metadata = {
         url: "/og.png",
         width: 1536,
         height: 1024,
-        alt: "PROBABIL — AI Engineer and Software Developer",
+        alt: "PROBABIL — intelligence structured into software systems",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PROBABIL — AI Engineer and Software Developer",
+    title: "PROBABIL — Intelligence, Structured",
     description:
-      "PROBABIL builds intelligent software systems from complex ideas.",
+      "A digital atelier for AI engineering, machine learning and deliberate software systems.",
     images: ["/og.png"],
   },
 };
 
 export default function Home() {
   return (
-    <main id="main-content">
+    <main id="main-content" className="home-exhibition">
       <HomeHero />
       <HomeIntroduction />
-      <FeaturedProjects />
       <CapabilityPreview />
+      <FeaturedProjects />
       <PhilosophyPreview />
       <HomeContactCTA />
     </main>

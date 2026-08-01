@@ -56,10 +56,12 @@ test("server-renders the redesigned home as a focused overview", async () => {
   const html = await response.text();
   assert.match(
     html,
-    /<title>PROBABIL — AI Engineer and Software Developer<\/title>/i,
+    /<title>PROBABIL — Intelligence, Structured<\/title>/i,
   );
-  assert.match(html, /I build intelligent systems/);
-  assert.match(html, /from complex ideas\./);
+  assert.match(html, /Building order/);
+  assert.match(html, /from uncertainty\./);
+  assert.match(html, /Intelligence is not an effect\./);
+  assert.match(html, /No isolated tools\./);
   assert.match(html, /CodeProof AI/);
   assert.match(html, /DataRace Feedback Classifier/);
   assert.match(html, /AutoHub AI/);

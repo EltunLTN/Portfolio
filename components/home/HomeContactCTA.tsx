@@ -5,12 +5,18 @@ export function HomeContactCTA() {
   return (
     <section className="contact-cta">
       <PageContainer className="contact-cta__content">
-        <div>
-          <p className="eyebrow">Start with the question</p>
-          <h2>Have a problem worth solving?</h2>
-          <p>Let us begin with the idea, challenge or question behind it.</p>
+        <p className="home-section-index">06 / Invitation</p>
+        <div className="contact-cta__statement">
+          <p className="home-kicker">The exhibition ends. The work begins.</p>
+          <h2>
+            Bring the unresolved question.
+            <span>We will give it structure.</span>
+          </h2>
         </div>
-        <Button href="/contact">Start a conversation</Button>
+        <div className="contact-cta__action">
+          <p>For intelligent products, systems and serious experiments.</p>
+          <Button href="/contact">Open a conversation</Button>
+        </div>
       </PageContainer>
     </section>
   );
