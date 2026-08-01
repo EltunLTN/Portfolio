@@ -28,8 +28,8 @@ function DetailList({
 export function ProjectDetail({ project }: { project: Project }) {
   const { previous, next } = getAdjacentProjects(project.slug);
   const links = [
-    { label: "GitHub", href: project.githubUrl },
-    { label: "Live project", href: project.liveUrl },
+    { label: "VIEW SOURCE", href: project.githubUrl },
+    { label: "OPEN LIVE PROJECT", href: project.liveUrlStatus === "live" ? project.liveUrl : "" },
   ].filter((link): link is { label: string; href: string } =>
     Boolean(link.href),
   );
@@ -98,6 +98,7 @@ export function ProjectDetail({ project }: { project: Project }) {
             ))}
           </div>
         ) : null}
+        {project.liveUrlStatus !== "live" ? <p className="project-deployment-pending">DEPLOYMENT PENDING</p> : null}
 
         <nav className="project-navigation" aria-label="Project navigation">
           {previous ? (

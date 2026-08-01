@@ -30,8 +30,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/og.png",
-        width: 1536,
-        height: 1024,
+        width: 1732,
+        height: 909,
         alt: "PROBABIL — intelligence structured into software systems",
       },
     ],

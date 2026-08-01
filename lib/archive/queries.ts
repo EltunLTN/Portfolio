@@ -18,6 +18,12 @@ export type ArchiveStats = {
   lastUpdated: string | null;
 };
 
+export type ChessArchiveCardRecord = ChessGameRecord & {
+  previewFen: string;
+  previewPly: number | null;
+  previewClassification: ChessMoveRecord["classification"] | null;
+};
+
 export async function getPublicBooks(): Promise<BookRecord[]> {
   return getDb()
     .select()
@@ -34,8 +40,9 @@ export async function getPublicFilms(): Promise<FilmRecord[]> {
     .orderBy(desc(films.featured), asc(films.sortOrder), desc(films.createdAt));
 }
 
-export async function getPublicChessGames(): Promise<ChessGameRecord[]> {
-  return getDb()
+export async function getPublicChessGames(): Promise<ChessArchiveCardRecord[]> {
+  const db = getDb();
+  const games = await db
     .select()
     .from(chessGames)
     .where(
@@ -50,6 +57,21 @@ export async function getPublicChessGames(): Promise<ChessGameRecord[]> {
       desc(chessGames.gameDate),
       desc(chessGames.createdAt),
     );
+  return Promise.all(games.map(async (game) => {
+    const [moment] = game.analysisStatus === "completed"
+      ? await db.select({ fen: chessMoves.fenAfter, ply: chessMoves.ply, classification: chessMoves.classification })
+          .from(chessMoves)
+          .where(eq(chessMoves.gameId, game.id))
+          .orderBy(sql`case ${chessMoves.classification} when 'brilliant' then 0 when 'blunder' then 1 when 'mistake' then 2 else 3 end`, desc(chessMoves.centipawnLoss), asc(chessMoves.ply))
+          .limit(1)
+      : [];
+    return {
+      ...game,
+      previewFen: moment?.fen ?? game.finalFen ?? game.initialFen ?? "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      previewPly: moment?.ply ?? null,
+      previewClassification: moment?.classification ?? null,
+    };
+  }));
 }
 
 export async function getPublishedBookBySlug(

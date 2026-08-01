@@ -1,21 +1,17 @@
 "use client";
 
 import { CheckCircle2, CircleAlert } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { createChessGame } from "@/app/admin/actions";
 import type { ParsedGame } from "@/lib/archive/types";
 import { validatePgn } from "@/lib/chess/pgn-parser";
+import { MiniBoard } from "@/components/chess/MiniBoard";
 import {
   Field,
   SelectField,
   TextAreaField,
   ToggleField,
 } from "./FormFields";
-
-const PIECES: Record<string, string> = {
-  P: "♙", N: "♘", B: "♗", R: "♖", Q: "♕", K: "♔",
-  p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚",
-};
 
 export function PgnImportForm() {
   const [pgn, setPgn] = useState("");
@@ -129,32 +125,8 @@ function PgnPreview({ game }: { game: ParsedGame }) {
           <Fact label="Opening" value={game.headers.Opening} />
           <Fact label="Time control" value={game.headers.TimeControl} />
         </dl>
-        <MiniBoard fen={game.finalFen} />
+        <MiniBoard fen={game.finalFen} label="Final position preview" />
       </div>
-    </div>
-  );
-}
-
-function MiniBoard({ fen }: { fen: string }) {
-  const squares = useMemo(() => {
-    const rows = fen.split(" ")[0].split("/");
-    return rows.flatMap((row) => {
-      const result: Array<string | null> = [];
-      for (const char of row) {
-        if (/\d/.test(char)) {
-          result.push(...Array.from({ length: Number(char) }, () => null));
-        } else result.push(char);
-      }
-      return result;
-    });
-  }, [fen]);
-  return (
-    <div className="pgn-mini-board" role="img" aria-label="Final position preview">
-      {squares.map((piece, index) => (
-        <i key={index} className={(Math.floor(index / 8) + (index % 8)) % 2 ? "is-dark" : "is-light"}>
-          {piece ? PIECES[piece] : null}
-        </i>
-      ))}
     </div>
   );
 }

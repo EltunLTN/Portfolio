@@ -1,4 +1,4 @@
-import { Chess } from "chess.js";
+import { Chess, type Square } from "chess.js";
 import { ANALYSIS_PRESETS } from "@/config/chess-analysis";
 import type {
   AnalysisPreset,
@@ -136,6 +136,9 @@ export async function analyseParsedGame(
           ? after.mateWhite
           : -after.mateWhite;
     const previousMove = index > 0 ? game.moves[index - 1] : null;
+    const beforeBoard = new Chess(move.fenBefore);
+    const movedPiece = beforeBoard.get(move.uci.slice(0, 2) as Square);
+    const capturedPiece = beforeBoard.get(move.uci.slice(2, 4) as Square);
     const isRecapture =
       Boolean(previousMove?.isCapture) &&
       move.isCapture &&
@@ -155,6 +158,7 @@ export async function analyseParsedGame(
           : evaluationForMover(evaluationBefore, move.colour),
       alternativeGap: before.alternativeGap,
       isRecapture,
+      isQueenTrade: movedPiece?.type === "q" && capturedPiece?.type === "q",
     };
     const classification = classifyMove(input);
     return {

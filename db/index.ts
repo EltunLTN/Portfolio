@@ -5,13 +5,14 @@ type ArchiveRuntime = typeof globalThis & {
   __PROBABIL_RUNTIME_ENV__?: { DB?: D1Database };
 };
 
-export function getDb() {
+export function getD1Binding(): D1Database {
   const binding = (globalThis as ArchiveRuntime).__PROBABIL_RUNTIME_ENV__?.DB;
   if (!binding) {
-    throw new Error(
-      "Cloudflare D1 binding `DB` is unavailable. Set the `d1` field in .openai/hosting.json to `DB` or let your control plane inject the real binding values before using the database."
-    );
+    throw new Error("Cloudflare D1 binding `DB` is unavailable.");
   }
+  return binding;
+}
 
-  return drizzle(binding, { schema });
+export function getDb() {
+  return drizzle(getD1Binding(), { schema });
 }

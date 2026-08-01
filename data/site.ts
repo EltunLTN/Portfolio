@@ -13,7 +13,7 @@ export const SITE_CONFIG = {
     { label: "Contact", href: "/contact" },
   ],
   profiles: {
-    email: null as string | null,
+    email: "mailto:eltunjalilli@gmail.com",
     github: null as string | null,
     linkedin: null as string | null,
   },

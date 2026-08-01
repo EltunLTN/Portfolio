@@ -5,20 +5,20 @@ export const ANALYSIS_PRESETS: Record<
   { depth: number; multiPv: number; label: string; description: string }
 > = {
   quick: {
-    depth: 10,
-    multiPv: 1,
+    depth: 12,
+    multiPv: 2,
     label: "Quick",
     description: "A fast draft review on the local device.",
   },
   standard: {
-    depth: 14,
-    multiPv: 2,
+    depth: 16,
+    multiPv: 3,
     label: "Standard",
     description: "Balanced local analysis for publishing.",
   },
   deep: {
-    depth: 18,
-    multiPv: 3,
+    depth: 20,
+    multiPv: 5,
     label: "Deep",
     description: "A slower, explicitly requested local review.",
   },

@@ -43,8 +43,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/og.png",
-        width: 1536,
-        height: 1024,
+        width: 1732,
+        height: 909,
         alt: "PROBABIL — Eltun Jalilli, AI Engineer and Software Developer",
       },
     ],

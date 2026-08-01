@@ -9,11 +9,11 @@ import {
 import { ProjectCard } from "./ProjectCard";
 import { ProjectFilters } from "./ProjectFilters";
 
-export function ProjectsExplorer() {
+export function ProjectsExplorer({ sourceProjects = PROJECTS }: { sourceProjects?: typeof PROJECTS }) {
   const [filter, setFilter] = useState<ProjectFilter>("All");
   const projects = useMemo(
-    () => PROJECTS.filter((project) => projectMatchesFilter(project, filter)),
-    [filter],
+    () => sourceProjects.filter((project) => projectMatchesFilter(project, filter)),
+    [filter, sourceProjects],
   );
 
   return (

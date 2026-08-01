@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ProjectsExplorer } from "@/components/projects/ProjectsExplorer";
+import { PROJECTS } from "@/data/projects";
+import { getPublicProjects } from "@/lib/projects/queries";
 
 export const metadata: Metadata = {
   title: "Projects",
@@ -9,7 +11,11 @@ export const metadata: Metadata = {
     "Selected AI engineering, machine-learning and software projects by Eltun Jalilli.",
 };
 
-export default function ProjectsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ProjectsPage() {
+  let projects = PROJECTS;
+  try { const stored = await getPublicProjects(); if (stored.length) projects = stored; } catch { /* Migration-safe verified fallback. */ }
   return (
     <main id="main-content">
       <PageHeader
@@ -19,7 +25,7 @@ export default function ProjectsPage() {
       />
       <section className="section section--first">
         <PageContainer>
-          <ProjectsExplorer />
+          <ProjectsExplorer sourceProjects={projects} />
         </PageContainer>
       </section>
     </main>

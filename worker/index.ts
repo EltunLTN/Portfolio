@@ -8,6 +8,10 @@ interface Env {
   DB: D1Database;
   ADMIN_PASSWORD?: string;
   ADMIN_OWNER_EMAIL?: string;
+  RESEND_API_KEY?: string;
+  CONTACT_TO_EMAIL?: string;
+  CONTACT_FROM_EMAIL?: string;
+  GITHUB_TOKEN?: string;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {

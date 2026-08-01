@@ -7,17 +7,23 @@ export function ArchiveImage({
   alt,
   className,
   fallbackLabel,
+  priority = false,
+  sizes,
 }: {
   src: string | null;
   alt: string;
   className?: string;
   fallbackLabel: string;
+  priority?: boolean;
+  sizes?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   if (!src || failed) {
     return (
       <div
         className={`${className ?? ""} archive-image-fallback`}
+        data-image-state="fallback"
         role="img"
         aria-label={`${alt}; image unavailable`}
       >
@@ -30,12 +36,15 @@ export function ArchiveImage({
     // https URLs before storage; onError restores the local visual fallback.
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      className={className}
+      className={`${className ?? ""} ${loaded ? "is-loaded" : "is-loading"}`}
       src={src}
       alt={alt}
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"}
+      sizes={sizes}
       decoding="async"
       onError={() => setFailed(true)}
+      onLoad={() => setLoaded(true)}
     />
   );
 }

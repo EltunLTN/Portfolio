@@ -186,6 +186,14 @@ export const chessGames = sqliteTable(
       enum: ["chess.com", "lichess", "other"],
     }),
     platformGameUrl: text("platform_game_url"),
+    providerGameId: text("provider_game_id"),
+    providerArchive: text("provider_archive"),
+    providerWhiteUsername: text("provider_white_username"),
+    providerBlackUsername: text("provider_black_username"),
+    providerEndTime: integer("provider_end_time"),
+    providerSyncedAt: text("provider_synced_at"),
+    pgnHash: text("pgn_hash"),
+    variant: text("variant").notNull().default("standard"),
     timeControl: text("time_control"),
     eco: text("eco"),
     opening: text("opening"),
@@ -203,6 +211,7 @@ export const chessGames = sqliteTable(
     engineName: text("engine_name"),
     engineVersion: text("engine_version"),
     analysisDepth: integer("analysis_depth"),
+    analysisMultiPv: integer("analysis_multi_pv"),
     analysisPreset: text("analysis_preset", {
       enum: ["quick", "standard", "deep"],
     }),
@@ -230,6 +239,12 @@ export const chessGames = sqliteTable(
       table.gameDate,
     ),
     index("chess_games_analysis").on(table.analysisStatus),
+    uniqueIndex("chess_games_provider_id_unique").on(
+      table.platform,
+      table.providerGameId,
+    ),
+    uniqueIndex("chess_games_provider_url_unique").on(table.platformGameUrl),
+    uniqueIndex("chess_games_pgn_hash_unique").on(table.pgnHash),
   ],
 );
 
@@ -303,7 +318,114 @@ export const adminProfiles = sqliteTable(
   (table) => [uniqueIndex("admin_profiles_email_unique").on(table.email)],
 );
 
+export const chessConnections = sqliteTable(
+  "chess_connections",
+  {
+    id: text("id").primaryKey(),
+    provider: text("provider", { enum: ["chess.com", "lichess"] }).notNull(),
+    username: text("username").notNull(),
+    lastArchive: text("last_archive"),
+    lastGameAt: integer("last_game_at"),
+    lastSyncedAt: text("last_synced_at"),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("chess_connections_provider_unique").on(table.provider)],
+);
+
+export const chessImportRuns = sqliteTable(
+  "chess_import_runs",
+  {
+    id: text("id").primaryKey(),
+    provider: text("provider", { enum: ["chess.com", "lichess", "pgn"] }).notNull(),
+    username: text("username"),
+    status: text("status", { enum: ["previewed", "running", "completed", "failed"] }).notNull(),
+    cursor: text("cursor"),
+    discovered: integer("discovered").notNull().default(0),
+    imported: integer("imported").notNull().default(0),
+    skipped: integer("skipped").notNull().default(0),
+    errorCode: text("error_code"),
+    completedAt: text("completed_at"),
+    ...timestamps,
+  },
+  (table) => [index("chess_import_runs_provider").on(table.provider, table.createdAt)],
+);
+
+export const projects = sqliteTable(
+  "projects",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    shortDescription: text("short_description"),
+    fullDescription: text("full_description"),
+    problem: text("problem"),
+    solution: text("solution"),
+    role: text("role"),
+    keyFeatures: text("key_features_json", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    technologies: text("technologies_json", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    languages: text("languages_json", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    topics: text("topics_json", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    challenges: text("challenges_json", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    lessons: text("lessons_json", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    githubOwner: text("github_owner").notNull(),
+    githubRepo: text("github_repo").notNull(),
+    githubRepoId: text("github_repo_id"),
+    githubUrl: text("github_url").notNull(),
+    liveUrl: text("live_url"),
+    proposedLiveUrl: text("proposed_live_url"),
+    liveUrlStatus: text("live_url_status", { enum: ["pending", "live"] }).notNull().default("pending"),
+    readmeMarkdown: text("readme_markdown"),
+    defaultBranch: text("default_branch"),
+    licence: text("licence"),
+    stars: integer("stars").notNull().default(0),
+    forks: integer("forks").notNull().default(0),
+    coverUrl: text("cover_url"),
+    screenshots: text("screenshots_json", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    metadataComplete: integer("metadata_complete", { mode: "boolean" }).notNull().default(true),
+    featured: integer("featured", { mode: "boolean" }).notNull().default(false),
+    published: integer("published", { mode: "boolean" }).notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    githubCreatedAt: text("github_created_at"),
+    githubUpdatedAt: text("github_updated_at"),
+    lastSyncedAt: text("last_synced_at"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("projects_slug_unique").on(table.slug),
+    uniqueIndex("projects_github_repo_id_unique").on(table.githubRepoId),
+    uniqueIndex("projects_github_repo_unique").on(table.githubOwner, table.githubRepo),
+    index("projects_public_order").on(table.published, table.featured, table.sortOrder),
+  ],
+);
+
+export const contactRateLimits = sqliteTable(
+  "contact_rate_limits",
+  {
+    id: text("id").primaryKey(),
+    ipHash: text("ip_hash").notNull(),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("contact_rate_limits_ip_time").on(table.ipHash, table.createdAt)],
+);
+
+export const contactSubmissions = sqliteTable(
+  "contact_submissions",
+  {
+    id: text("id").primaryKey(),
+    requestHash: text("request_hash").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    providerId: text("provider_id"),
+    status: text("status", { enum: ["pending", "sent", "failed"] }).notNull().default("pending"),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    uniqueIndex("contact_submissions_request_hash_unique").on(table.requestHash),
+    uniqueIndex("contact_submissions_idempotency_unique").on(table.idempotencyKey),
+  ],
+);
+
 export type BookRecord = typeof books.$inferSelect;
 export type FilmRecord = typeof films.$inferSelect;
 export type ChessGameRecord = typeof chessGames.$inferSelect;
 export type ChessMoveRecord = typeof chessMoves.$inferSelect;
+export type ProjectRecord = typeof projects.$inferSelect;

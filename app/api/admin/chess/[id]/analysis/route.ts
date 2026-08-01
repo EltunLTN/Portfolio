@@ -145,6 +145,7 @@ export async function PATCH(
               ),
         analysisPreset: preset,
         analysisDepth: ANALYSIS_PRESETS[preset].depth,
+        analysisMultiPv: ANALYSIS_PRESETS[preset].multiPv,
         analysisErrorCode: errorCode,
         analysisError: errorMessage,
         updatedAt: now,
@@ -153,9 +154,11 @@ export async function PATCH(
     revalidateChessGame(id, game.slug);
     return Response.json({
       ok: true,
-      gameId: id,
-      analysisStatus: status,
-      analysisProgress: status === "analysing" ? 0 : 0,
+      data: {
+        gameId: id,
+        analysisStatus: status,
+        analysisProgress: 0,
+      },
     });
   } catch {
     return errorResponse(
@@ -236,6 +239,7 @@ export async function POST(
       engineName,
       engineVersion,
       analysisDepth: ANALYSIS_PRESETS[preset].depth,
+      analysisMultiPv: ANALYSIS_PRESETS[preset].multiPv,
       analysisPreset: preset,
       analysedAt: now,
       accuracyWhite,
@@ -284,14 +288,16 @@ export async function POST(
     revalidateChessGame(id, game.slug);
     return Response.json({
       ok: true,
-      gameId: id,
-      slug: game.slug,
-      analysisStatus: "completed",
-      analysisProgress: 100,
-      movesAnalysed: moves.length,
-      movesSaved,
-      accuracyWhite,
-      accuracyBlack,
+      data: {
+        gameId: id,
+        slug: game.slug,
+        analysisStatus: "completed",
+        analysisProgress: 100,
+        movesAnalysed: moves.length,
+        movesSaved,
+        accuracyWhite,
+        accuracyBlack,
+      },
     });
   } catch {
     await db

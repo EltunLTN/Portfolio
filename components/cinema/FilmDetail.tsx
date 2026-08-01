@@ -31,6 +31,8 @@ export function FilmDetail({
           alt=""
           className="film-detail__backdrop-image"
           fallbackLabel={film.title}
+          priority
+          sizes="100vw"
         />
       </div>
       <div className="page-container film-detail">
@@ -42,7 +44,9 @@ export function FilmDetail({
             src={film.posterUrl}
             alt={`Poster for ${film.title}`}
             className="film-detail__poster"
-            fallbackLabel={film.title}
+          fallbackLabel={film.title}
+          priority
+          sizes="(max-width: 720px) 70vw, 31vw"
           />
           <div className="film-detail__copy">
             <div className="film-detail__status">

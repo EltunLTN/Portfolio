@@ -5,6 +5,7 @@ import {
   BookOpen,
   Clapperboard,
   Crown,
+  FolderKanban,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -16,6 +17,7 @@ const links = [
   { href: "/admin/books", label: "Books", icon: BookOpen },
   { href: "/admin/films", label: "Films", icon: Clapperboard },
   { href: "/admin/chess", label: "Chess games", icon: Crown },
+  { href: "/admin/projects", label: "Projects", icon: FolderKanban },
 ];
 
 export function AdminSidebar({ email }: { email: string }) {

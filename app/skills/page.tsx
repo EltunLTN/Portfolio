@@ -7,7 +7,7 @@ import { SkillsVisual } from "@/components/skills/SkillsVisual";
 export const metadata: Metadata = {
   title: "Skills",
   description:
-    "A searchable capability system spanning AI engineering, machine learning, backend, frontend, data and delivery.",
+    "An evidence-based machine-learning capability map spanning foundations, domains and deployment.",
 };
 
 export default function SkillsPage() {
@@ -15,8 +15,8 @@ export default function SkillsPage() {
     <main id="main-content">
       <PageHeader
         eyebrow="Skills"
-        title="Capabilities work in systems."
-        description="Explore the technical capabilities I use to connect models, services, data and interfaces. Search by tool, idea or project, then open any item for its practical context."
+        title="Machine learning, mapped honestly."
+        description="Explore the foundations, model families, domains and production practices I have studied or applied. Levels show evidence—not invented percentages."
         aside={<SkillsVisual />}
       />
       <section className="section section--first">

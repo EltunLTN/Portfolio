@@ -16,6 +16,7 @@ export type MoveClassificationInput = {
   moverEvaluationBefore: number | null;
   alternativeGap: number | null;
   isRecapture?: boolean;
+  isQueenTrade?: boolean;
 };
 
 export function scoreToWhitePerspective(
@@ -66,6 +67,7 @@ export function isBrilliantMove(input: MoveClassificationInput): boolean {
     input.forced ||
     input.book ||
     input.isRecapture ||
+    input.isQueenTrade ||
     !input.sacrificeCandidate ||
     !input.bestMoveUci ||
     input.playedMoveUci !== input.bestMoveUci ||

@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { ChessGameRecord } from "@/lib/archive/types";
+import type { ChessArchiveCardRecord } from "@/lib/archive/queries";
+import { MiniBoard } from "./MiniBoard";
 
 type SortValue = "newest" | "oldest" | "score";
 
 export function ChessArchiveExplorer({
   games,
 }: {
-  games: ChessGameRecord[];
+  games: ChessArchiveCardRecord[];
 }) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState("all");
@@ -72,9 +73,17 @@ export function ChessArchiveExplorer({
     result,
     sort,
   ]);
+  const activeFilterCount = [query, result, platform, colour, opening, moment, analysis]
+    .filter((value) => value && value !== "all").length;
+  const clearFilters = () => {
+    setQuery(""); setResult("all"); setPlatform("all"); setColour("all");
+    setOpening("all"); setMoment("all"); setAnalysis("all"); setSort("newest");
+  };
 
   return (
     <>
+      <details className="chess-filter-drawer" open>
+        <summary>Filter games <span>{activeFilterCount ? `${activeFilterCount} active` : "All games"}</span></summary>
       <div className="chess-filter-panel">
         <label className="archive-search">
           <Search size={18} aria-hidden="true" />
@@ -132,6 +141,14 @@ export function ChessArchiveExplorer({
           <option value="score">Engine accuracy</option>
         </Filter>
       </div>
+      <div className="chess-quick-filters" aria-label="Quick filters">
+        <button type="button" aria-pressed={platform === "chess.com"} onClick={() => setPlatform(platform === "chess.com" ? "all" : "chess.com")}>Chess.com</button>
+        <button type="button" aria-pressed={platform === "lichess"} onClick={() => setPlatform(platform === "lichess" ? "all" : "lichess")}>Lichess</button>
+        <button type="button" aria-pressed={moment === "brilliant"} onClick={() => setMoment(moment === "brilliant" ? "all" : "brilliant")}>Brilliant</button>
+        <button type="button" aria-pressed={moment === "blunder"} onClick={() => setMoment(moment === "blunder" ? "all" : "blunder")}>Blunders</button>
+        {activeFilterCount ? <button type="button" onClick={clearFilters}>Clear {activeFilterCount}</button> : null}
+      </div>
+      </details>
       <p className="chess-filter-count" aria-live="polite">
         {filtered.length} {filtered.length === 1 ? "game" : "games"}
       </p>
@@ -172,20 +189,16 @@ function Filter({
   );
 }
 
-function ChessGameCard({ game }: { game: ChessGameRecord }) {
+function ChessGameCard({ game }: { game: ChessArchiveCardRecord }) {
   const ownerScore =
     game.ownerColour === "black" ? game.accuracyBlack : game.accuracyWhite;
   const mistakes =
     (game.whiteSummary?.mistake ?? 0) + (game.blackSummary?.mistake ?? 0);
   const analysisAvailable = game.analysisStatus === "completed";
   return (
-    <article className="chess-game-card">
-      <div className="chess-game-card__board" aria-hidden="true">
-        {Array.from({ length: 16 }, (_, index) => (
-          <i key={index} />
-        ))}
-        <span>{"\u265e"}</span>
-      </div>
+    <Link className="chess-game-card" href={`/about/chess/${game.slug}`} aria-label={`View analysis for ${game.title}`}>
+      <MiniBoard fen={game.previewFen} flipped={game.ownerColour === "black"} label={`${game.title} position after ply ${game.previewPly ?? "final"}`} />
+      {game.previewClassification ? <span className={`chess-game-card__moment is-${game.previewClassification}`}>{game.previewClassification}{game.previewPly ? ` · ply ${game.previewPly}` : ""}</span> : null}
       <div className="chess-game-card__meta">
         <span>{game.gameDate?.replace(/\./g, "/") ?? "Date unknown"}</span>
         <span>{game.platform ?? "Archive game"}</span>
@@ -230,7 +243,7 @@ function ChessGameCard({ game }: { game: ChessGameRecord }) {
           ) : null}
         </div>
       ) : null}
-      <Link href={`/about/chess/${game.slug}`}>View analysis</Link>
-    </article>
+      <span className="chess-game-card__action">VIEW ANALYSIS</span>
+    </Link>
   );
 }

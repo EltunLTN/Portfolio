@@ -7,7 +7,7 @@ import {
   databaseErrorMessage,
   getPublicChessGames,
 } from "@/lib/archive/queries";
-import type { ChessGameRecord } from "@/lib/archive/types";
+import type { ChessArchiveCardRecord } from "@/lib/archive/queries";
 import { chessArchiveMetrics } from "@/lib/chess/public-archive";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ChessArchivePage() {
-  let games: ChessGameRecord[] = [];
+  let games: ChessArchiveCardRecord[] = [];
   let error: string | null = null;
   try {
     games = await getPublicChessGames();

@@ -62,9 +62,9 @@ test("server-renders the redesigned home as a focused overview", async () => {
   assert.match(html, /from uncertainty\./);
   assert.match(html, /Intelligence is not an effect\./);
   assert.match(html, /No isolated tools\./);
-  assert.match(html, /CodeProof AI/);
-  assert.match(html, /DataRace Feedback Classifier/);
-  assert.match(html, /AutoHub AI/);
+  assert.match(html, /Sherlock AI/);
+  assert.match(html, /Car Price Predictor/);
+  assert.match(html, /Car Rental Management System/);
   assert.doesNotMatch(html, /BilikBot/);
   assert.doesNotMatch(html, /The Cube of Capabilities/);
   assert.doesNotMatch(html, /COMING IN THE NEXT PHASE/i);
@@ -78,8 +78,8 @@ test("all primary routes and a project case study return meaningful HTML", async
     ["/about/cinema", /Films, visual ideas and stories that remained\./],
     ["/about/chess", /Games, decisions, mistakes and decisive moves\./],
     ["/projects", /Ideas made testable\./],
-    ["/projects/codeproof-ai", /What needed to change/],
-    ["/skills", /Capabilities work in systems\./],
+    ["/projects/codeproof-v2", /What needed to change/],
+    ["/skills", /Machine learning, mapped honestly\./],
     ["/philosophy", /Technology explains how\. Purpose asks why\./],
     ["/contact", /Let’s build something useful\./],
   ];
@@ -117,12 +117,13 @@ test("project routes are data-backed and omit unconfigured links", async () => {
   const projectPage = await source("app/projects/[slug]/page.tsx");
   const projectDetail = await source("components/projects/ProjectDetail.tsx");
 
-  assert.equal((projectData.match(/\n    slug: "/g) ?? []).length, 6);
-  assert.equal((projectData.match(/\n    featured: true/g) ?? []).length, 3);
+  assert.equal((projectData.match(/slug:"/g) ?? []).length, 9);
+  assert.equal((projectData.match(/featured:true/g) ?? []).length, 4);
   assert.match(projectPage, /generateStaticParams/);
   assert.match(projectPage, /getProjectBySlug/);
   assert.match(projectPage, /notFound\(\)/);
-  assert.match(projectDetail, /Boolean\(link\.href\)/);
+  assert.match(projectDetail, /liveUrlStatus === "live"/);
+  assert.match(projectDetail, /DEPLOYMENT PENDING/);
   assert.match(projectDetail, /Architecture/);
   assert.match(projectDetail, /Challenges/);
   assert.match(projectDetail, /Lessons/);
@@ -138,12 +139,14 @@ test("skills remain complete, searchable, honest, and HTML-first", async () => {
   const skillPage = await source("app/skills/page.tsx");
 
   assert.equal(
-    (skillData.match(/\n    experienceLabel:/g) ?? []).length,
-    72,
+    (skillData.match(/s\("/g) ?? []).length,
+    35,
   );
-  for (const face of ["A", "M", "B", "F", "D", "T"]) {
-    assert.match(skillData, new RegExp(`faceCode: "FACE // ${face}"`));
+  for (const face of ["01", "02", "03", "04", "05", "06", "07", "08"]) {
+    assert.match(skillData, new RegExp(`faceCode:"${face}"`));
   }
+  assert.match(skillData, /export const SKILLS=/);
+  assert.match(skillData, /CURRENTLY DEVELOPING/);
   assert.doesNotMatch(
     skillData,
     /\b(?:expert|master|10\/10|95%|years? of experience)\b/i,
@@ -160,7 +163,7 @@ test("theme, contact, and motion preferences have explicit contracts", async () 
     source("app/layout.tsx"),
     source("components/layout/ThemeProvider.tsx"),
     source("components/contact/ContactForm.tsx"),
-    source("app/contact/actions.ts"),
+    source("app/api/contact/route.ts"),
     source("app/globals.css"),
   ]);
 
@@ -169,15 +172,17 @@ test("theme, contact, and motion preferences have explicit contracts", async () 
   assert.match(layout, /suppressHydrationWarning/);
   assert.match(theme, /localStorage/);
   assert.match(theme, /matchMedia/);
-  assert.match(form, /disabled=\{!configured \|\| pending\}/);
-  assert.match(action, /CONTACT_FORM_ENDPOINT/);
+  assert.match(form, /disabled=\{!configured\|\|status==="sending"\}/);
+  assert.match(action, /RESEND_API_KEY/);
+  assert.match(action, /contact_rate_limits/);
+  assert.match(action, /idempotency-key/);
   assert.match(action, /AbortSignal\.timeout/);
   assert.match(action, /response\.ok/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
 
   const contact = await render("/contact");
   const html = await contact.text();
-  assert.match(html, /Message delivery is not configured yet/);
+  assert.match(html, /Secure delivery is not configured yet/);
   assert.match(html, /disabled=""/);
 });
 

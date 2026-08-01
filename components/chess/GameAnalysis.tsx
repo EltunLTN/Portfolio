@@ -19,21 +19,7 @@ import type {
   ChessMoveRecord,
   ParsedGame,
 } from "@/lib/archive/types";
-
-const PIECES: Record<string, string> = {
-  P: "\u2659",
-  N: "\u2658",
-  B: "\u2657",
-  R: "\u2656",
-  Q: "\u2655",
-  K: "\u2654",
-  p: "\u265f",
-  n: "\u265e",
-  b: "\u265d",
-  r: "\u265c",
-  q: "\u265b",
-  k: "\u265a",
-};
+import { ChessPiece } from "@/components/chess/ChessPiece";
 
 const CLASSIFICATION_LABELS: Record<ChessMoveClassification, string> = {
   brilliant: "Brilliant",
@@ -608,6 +594,7 @@ function ChessBoard({
   const checkedKing = currentMove?.isCheck
     ? [...pieces.entries()].find(([, piece]) => piece === checkedPiece)?.[0]
     : null;
+  const pieceOrdinals = new Map<string, number>();
 
   return (
     <div
@@ -640,18 +627,11 @@ function ChessBoard({
             }${classification ? " has-classification" : ""
             }`}
           >
-            {piece ? (
-              <span
-                className={`chess-piece ${
-                  piece === piece.toUpperCase()
-                    ? "chess-piece--white"
-                    : "chess-piece--black"
-                }`}
-                aria-hidden="true"
-              >
-                {PIECES[piece]}
-              </span>
-            ) : null}
+            {piece ? (() => {
+              const ordinal = (pieceOrdinals.get(piece) ?? 0) + 1;
+              pieceOrdinals.set(piece, ordinal);
+              return <ChessPiece piece={piece} identity={`${piece}-${ordinal}`} />;
+            })() : null}
             {index % 8 === 0 ? (
               <small className="board-coordinate board-coordinate--rank">
                 {square[1]}

@@ -8,7 +8,7 @@ export function SkillsVisual() {
         ML
       </span>
       <span className="skills-visual__face skills-visual__face--top">
-        DEV
+        DATA
       </span>
     </div>
   );

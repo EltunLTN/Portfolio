@@ -56,7 +56,13 @@ export async function parseApiResponse<T>(
               : "The request failed.",
       };
     }
-    return { ok: true, data: parsed };
+    const envelope = parsed as ApiErrorBody & { data?: unknown };
+    return {
+      ok: true,
+      data: (envelope.ok === true && "data" in envelope
+        ? envelope.data
+        : parsed) as T,
+    };
   } catch {
     return {
       ok: false,

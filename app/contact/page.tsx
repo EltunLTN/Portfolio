@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default function ContactPage() {
-  const configured = Boolean(process.env.CONTACT_FORM_ENDPOINT);
+  const configured = Boolean(process.env.RESEND_API_KEY && process.env.CONTACT_FROM_EMAIL);
 
   return (
     <main id="main-content">
