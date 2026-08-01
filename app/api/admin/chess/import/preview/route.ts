@@ -2,6 +2,7 @@ import { or, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { chessConnections, chessGames } from "@/db/schema";
 import { ownerApiGuard } from "@/lib/auth/owner";
+import { classifyChessImportError } from "@/lib/chess/import-errors";
 import { fetchChessComGames, fetchLichessGames, type ChessProvider } from "@/lib/chess/import-providers";
 
 export const dynamic = "force-dynamic";
@@ -33,8 +34,8 @@ export async function POST(request: Request) {
       : game);
     return Response.json({ ok: true, data: { provider: body.provider, username: body.username, games: preview, resumableFrom: connection?.lastGameAt ?? null } });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "The provider preview failed.";
-    return Response.json({ ok: false, code: "PROVIDER_PREVIEW_FAILED", message }, { status: message.includes("not found") ? 404 : 502 });
+    const failure = classifyChessImportError(error, "preview");
+    console.error("CHESS_IMPORT_PREVIEW_FAILED", failure.code);
+    return Response.json({ ok: false, code: failure.code, message: failure.message }, { status: failure.status });
   }
 }
-

@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { chessConnections, chessGames, chessImportRuns } from "@/db/schema";
 import { ownerApiGuard } from "@/lib/auth/owner";
+import { classifyChessImportError } from "@/lib/chess/import-errors";
 import { pgnSha256, type ChessProvider } from "@/lib/chess/import-providers";
 import { parsePgn } from "@/lib/chess/pgn-parser";
 import { chessSlug, slugify } from "@/lib/archive/slug";
@@ -59,7 +60,9 @@ export async function POST(request: Request) {
     await db.update(chessImportRuns).set({ status: "completed", imported, skipped, completedAt: now, updatedAt: now }).where((await import("drizzle-orm")).eq(chessImportRuns.id, runId));
     for (const path of ["/admin/chess", "/admin/chess/import", "/about/chess"]) revalidatePath(path);
     return Response.json({ ok: true, data: { imported, skipped, runId } });
-  } catch {
-    return Response.json({ ok: false, code: "IMPORT_FAILED", message: "The selected games could not be imported." }, { status: 500 });
+  } catch (error) {
+    const failure = classifyChessImportError(error, "commit");
+    console.error("CHESS_IMPORT_COMMIT_FAILED", failure.code);
+    return Response.json({ ok: false, code: failure.code, message: failure.message }, { status: failure.status });
   }
 }

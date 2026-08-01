@@ -4,6 +4,7 @@ import { PROJECTS } from "../../data/projects";
 import { SKILL_DOMAINS, SKILLS } from "../../data/skills";
 import { fenSquares } from "../../components/chess/MiniBoard";
 import { normaliseChessUsername, pgnSha256 } from "../../lib/chess/import-providers";
+import { classifyChessImportError } from "../../lib/chess/import-errors";
 import { isBrilliantMove } from "../../lib/chess/classify-move";
 import { isAllowedContactOrigin, validateContactInput } from "../../lib/contact/validation";
 
@@ -28,6 +29,14 @@ test("provider usernames and stable PGN hashes are validated",async()=>{
   assert.equal(normaliseChessUsername(" Eltun_LTN "),"Eltun_LTN");
   assert.throws(()=>normaliseChessUsername("bad name"));
   assert.equal(await pgnSha256("x\r\n"),await pgnSha256("x\n"));
+});
+
+test("chess import errors never expose failed database queries",()=>{
+  const failure=classifyChessImportError(new Error('Failed query: select * from "chess_connections" params: lichess,1'),"preview");
+  assert.equal(failure.status,503);
+  assert.equal(failure.code,"IMPORT_SCHEMA_NOT_READY");
+  assert.equal(failure.message.includes("select"),false);
+  assert.equal(classifyChessImportError(new Error("The public username was not found."),"preview").status,404);
 });
 
 test("queen trades cannot be labelled brilliant",()=>{
